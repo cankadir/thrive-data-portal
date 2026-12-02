@@ -162,6 +162,7 @@ export async function load({ params, fetch }) {
 		),
 		statusConfig,
 		hasAttachments: Boolean(form.attachments),
+		allowNewRecords: form.allowNewRecords !== false,
 		surveyUrl: form.surveyUrl,
 		rows
 	};

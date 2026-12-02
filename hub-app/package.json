@@ -12,9 +12,9 @@
 		"format": "prettier --write ."
 	},
 	"dependencies": {
-		"@arcgis/charts-components": "^5.1.24",
-		"@arcgis/core": "^5.1.24",
-		"@esri/calcite-components": "^5.1.2"
+		"@arcgis/charts-components": "^5.2.11",
+		"@arcgis/core": "^5.2.11",
+		"@esri/calcite-components": "^5.2.2"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-auto": "^7.0.1",

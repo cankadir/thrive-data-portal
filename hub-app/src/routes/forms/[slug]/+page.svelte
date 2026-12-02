@@ -59,17 +59,21 @@
 		</p>
 		<p class="count">{data.rows.length} records are available in the dataset</p>
 
-		<div class="add-data">
-			<a class="add-btn" href={data.surveyUrl} target="_blank" rel="noopener noreferrer">
-				<span class="add-plus" aria-hidden="true">+</span> Add new data
-			</a>
-			{#if data.hasAttachments}
-				<p class="add-hint">
-					Please add photos after you submit the data using the
-					<span class="photos-word">Photos</span> button below!
-				</p>
-			{/if}
-		</div>
+		{#if data.allowNewRecords || data.hasAttachments}
+			<div class="add-data">
+				{#if data.allowNewRecords}
+					<a class="add-btn" href={data.surveyUrl} target="_blank" rel="noopener noreferrer">
+						<span class="add-plus" aria-hidden="true">+</span> Add new data
+					</a>
+				{/if}
+				{#if data.hasAttachments}
+					<p class="add-hint">
+						Please add photos after you submit the data using the
+						<span class="photos-word">Photos</span> button below!
+					</p>
+				{/if}
+			</div>
+		{/if}
 	</header>
 
 	{#if data.rows.length === 0}

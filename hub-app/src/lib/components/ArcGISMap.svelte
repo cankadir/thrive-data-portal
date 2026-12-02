@@ -16,6 +16,7 @@
 	} from '$lib/map/extractMapPanelData';
 	import { clearSublayerMetadataCache } from '$lib/map/fetchSublayerMetadata';
 	import { regionExtent } from '$lib/map/region';
+	import { mark, report } from '$lib/timing';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import MapPopup from '$lib/components/MapPopup.svelte';
 	import WebMap from '@arcgis/core/WebMap.js';
@@ -26,7 +27,15 @@
 
 	/** @param {import('@arcgis/core/views/MapView').default} view */
 	async function extractPanel(view) {
-		return Promise.all([extractLayers(view), extractLegendLazy(view)]);
+		const layers = extractLayers(view).then((result) => {
+			mark('panel:layers');
+			return result;
+		});
+		const legend = extractLegendLazy(view).then((result) => {
+			mark('panel:legend');
+			return result;
+		});
+		return Promise.all([layers, legend]);
 	}
 
 	/**
@@ -40,12 +49,40 @@
 		syncLayerVisibility();
 	}
 
+	/**
+	 * A hit-test graphic only carries the fields needed to draw it, so a popup
+	 * template that reads other fields (or an Arcade expression) renders as
+	 * "The information for this feature could not be displayed." Fetch the clicked
+	 * feature again with all of its fields, and fall back to the hit graphic when
+	 * the layer cannot be queried (GeoJSON layers, mask layers, …).
+	 * @param {any} graphic
+	 */
+	async function withFullAttributes(graphic) {
+		const layer = graphic?.layer;
+		const objectIdField = layer?.objectIdField;
+		const objectId = objectIdField ? graphic.attributes?.[objectIdField] : undefined;
+		if (!objectId || typeof layer.queryFeatures !== 'function') return graphic;
+
+		const { features } = await layer.queryFeatures({
+			objectIds: [objectId],
+			outFields: ['*'],
+			returnGeometry: true
+		});
+		const feature = features?.[0];
+		if (!feature) return graphic;
+
+		feature.popupTemplate = graphic.popupTemplate ?? layer.popupTemplate;
+		return feature;
+	}
+
 	/** @param {HTMLDivElement} container */
 	function attachMap(container) {
+		mark('map:attached');
 		let view;
 		let cancelled = false;
 		let layerWatchHandle;
 		let popupClickHandle;
+		let layerViewHandle;
 
 		/**
 		 * Zoom to the `thrive_secondary_boundary` layer when the webmap has it,
@@ -57,6 +94,7 @@
 		async function zoomToSecondaryBoundary(view, fallbackExtent) {
 			await view.when();
 			if (cancelled) return;
+			mark('map:view-ready');
 
 			const layer = view.map.allLayers.find(
 				(l) => l.id === 'thrive_secondary_boundary' || l.title === 'thrive_secondary_boundary'
@@ -100,6 +138,13 @@
 				// Use our own popup shell, not the built-in Esri popup.
 				view.popupEnabled = false;
 				mapView.set(view);
+				mark('map:view-created');
+
+				layerViewHandle = view.on('layerview-create', () => {
+					mark('map:first-layer-view');
+					layerViewHandle?.remove?.();
+					layerViewHandle = null;
+				});
 
 				popupClickHandle = view.on('click', async (event) => {
 					try {
@@ -120,7 +165,8 @@
 						if (!graphic.popupTemplate && graphic.layer?.popupTemplate) {
 							graphic.popupTemplate = graphic.layer.popupTemplate;
 						}
-						mapPopup.set({ feature: graphic, location: event.mapPoint });
+						const feature = await withFullAttributes(graphic).catch(() => graphic);
+						mapPopup.set({ feature, location: event.mapPoint });
 						// Pan (not zoom) so the feature — and its popup — lands at the
 						// centre of the view.
 						view.goTo({ center: event.mapPoint });
@@ -142,7 +188,11 @@
 			} catch (error) {
 				console.error('Failed to load map:', error);
 			} finally {
-				if (!cancelled) mapLoading.set(false);
+				if (!cancelled) {
+					mapLoading.set(false);
+					mark('ui:ready');
+					report(2500);
+				}
 			}
 		}
 
@@ -150,6 +200,7 @@
 			cancelled = true;
 			layerWatchHandle?.remove?.();
 			popupClickHandle?.remove?.();
+			layerViewHandle?.remove?.();
 			mapPopup.set(null);
 			view?.destroy();
 			clearMapState();

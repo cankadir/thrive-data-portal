@@ -29,6 +29,8 @@
  *   statusStyles    Map of raw value → { label, tone } for statusField.
  *   emptyStatus     Tag used when a statusField cell is null/empty.
  *   surveyUrl       Survey123 share URL (no query string).
+ *   allowNewRecords Optional. Set false to hide the "Add new data" button for forms that
+ *                   only exist to edit existing records (e.g. an approval form).
  *   attachments     Optional. Enables the /forms/<slug>/photos/<globalId> page and the
  *                   "Photos" button on each row. Shape:
  *                   { creditsField?, slots: [{ keyword, label, kind }] } — when
@@ -138,28 +140,7 @@ export const forms = {
 			]
 		}
 	},
-	'hub-data-submission': {
-		title: 'Resource Library Content Submission Form',
-		description: 'Every tool submitted to the Hub, linked to its editable Survey123 response.',
-		serviceUrl:
-			'https://services3.arcgis.com/xpR2E2r2KmCE5hF3/arcgis/rest/services/survey123_46ca68a2d700413a86df84e23eca68f9_results/FeatureServer',
-		layerId: 0,
-		globalIdField: 'globalid',
-		objectIdField: 'objectid',
-		labelField: 'title',
-		columns: [
-			'author',
-			{ name: 'contact_perseon', label: 'Contact person', sources: ['contact_perseon'] },
-			'is_the_tool_approved'
-		],
-		statusField: 'is_the_tool_approved',
-		statusStyles: {
-			Y: { label: 'Yes', tone: 'green' },
-			N: { label: 'No', tone: 'red' }
-		},
-		emptyStatus: { label: 'Needs review', tone: 'grey' },
-		surveyUrl: 'https://survey123.arcgis.com/share/46ca68a2d700413a86df84e23eca68f9'
-	},
+
 	'cms-simple': {
 		title: 'CMS Simple — Map Content Editor',
 		description:
@@ -210,6 +191,55 @@ export const forms = {
 			}
 		],
 		surveyUrl: 'https://survey123.arcgis.com/share/6861990033924816a89431c6915815dc'
+	},
+
+	/**
+	 * Reviewer side of the same table as `hub-data-submission`: every record, each row
+	 * opening the admin approval survey in edit mode to set `is_the_tool_approved`.
+	 * Reads `_results` (public); the approval survey writes to the parent hosted layer.
+	 */
+	'hub-data-submission-approval': {
+		title: 'Resource Library Content - Admin Approval Form',
+		description:
+			'Every submission to the resource library needs to be approved using this form. This is not a public form.',
+		serviceUrl:
+			'https://services3.arcgis.com/xpR2E2r2KmCE5hF3/arcgis/rest/services/survey123_46ca68a2d700413a86df84e23eca68f9_results/FeatureServer',
+		layerId: 0,
+		globalIdField: 'globalid',
+		objectIdField: 'objectid',
+		labelField: 'title',
+		columns: ['author', 'is_the_tool_approved'],
+		allowNewRecords: false,
+		statusField: 'is_the_tool_approved',
+		statusStyles: {
+			Y: { label: 'Approved', tone: 'green' },
+			N: { label: 'Rejected', tone: 'red' }
+		},
+		emptyStatus: { label: 'Pending', tone: 'red' },
+		surveyUrl: 'https://survey123.arcgis.com/share/4c5e66fe43fe4e80ab01d272c377723d'
+	},
+
+	'hub-data-submission': {
+		title: 'Resource Library Content Submission Form',
+		description: 'Every tool submitted to the Hub, linked to its editable Survey123 response.',
+		serviceUrl:
+			'https://services3.arcgis.com/xpR2E2r2KmCE5hF3/arcgis/rest/services/survey123_46ca68a2d700413a86df84e23eca68f9_results/FeatureServer',
+		layerId: 0,
+		globalIdField: 'globalid',
+		objectIdField: 'objectid',
+		labelField: 'title',
+		columns: [
+			'author',
+			{ name: 'contact_perseon', label: 'Contact person', sources: ['contact_perseon'] },
+			'is_the_tool_approved'
+		],
+		statusField: 'is_the_tool_approved',
+		statusStyles: {
+			Y: { label: 'Yes', tone: 'green' },
+			N: { label: 'No', tone: 'red' }
+		},
+		emptyStatus: { label: 'Needs review', tone: 'grey' },
+		surveyUrl: 'https://survey123.arcgis.com/share/46ca68a2d700413a86df84e23eca68f9'
 	}
 };
 
