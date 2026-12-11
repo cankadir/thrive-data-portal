@@ -4,7 +4,7 @@
 	import ThinkingIndicator from '$lib/components/ThinkingIndicator.svelte';
 	import ThriveLogoColorWhite from '$lib/components/ThriveLogoColorWhite.svelte';
 	import { sectorById } from '$lib/sectors';
-	import { isDataResource } from '$lib/resourceUtils';
+	import { isDataResource, sectorIdsFromTags } from '$lib/resourceUtils';
 	import allSectorsIcon from '$lib/assets/icons/sector/all-sectors-people.svg';
 
 	const PROMPTS = [
@@ -23,9 +23,9 @@
 
 	const TOPIC_ORDER = [
 		'responsible-growth',
-		'transportation-infrastructure',
-		'natural-treasures',
-		'community-prosperity'
+		'built-environment',
+		'natural-environment',
+		'community-culture'
 	];
 
 	const TYPE_ORDER = ['Map', 'Story Map', 'Report', 'Interactive App', 'Dashboard', 'Web Site'];
@@ -102,18 +102,6 @@
 		const s = String(value).trim();
 		if (!s || /^(none|n\/a|null)$/i.test(s)) return '';
 		return s;
-	}
-
-	function sectorIdsFromTags(tags) {
-		const value = clean(tags).toLowerCase();
-		const ids = new Set();
-		if (value.includes('all')) ids.add('__all');
-		if (value.includes('natural')) ids.add('natural-treasures');
-		if (value.includes('community')) ids.add('community-prosperity');
-		if (value.includes('responsible') || value.includes('growth')) ids.add('responsible-growth');
-		if (value.includes('built') || value.includes('transport'))
-			ids.add('transportation-infrastructure');
-		return [...ids];
 	}
 
 	function matchesFilters(tool) {

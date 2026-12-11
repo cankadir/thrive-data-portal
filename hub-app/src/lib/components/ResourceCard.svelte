@@ -3,6 +3,7 @@
 	import datasetIcon from '$lib/assets/icons/sector/dataset.svg';
 	import allSectorsIcon from '$lib/assets/icons/sector/all-sectors-people.svg';
 	import { sectorById } from '$lib/sectors';
+	import { sectorIdsFromTags } from '$lib/resourceUtils';
 
 	let { tool } = $props();
 
@@ -18,16 +19,6 @@
 		return s;
 	}
 
-	function sectorId(token) {
-		const t = token.toLowerCase().replace(/[^a-z]+/g, '');
-		if (t.includes('allsector')) return '__all';
-		if (t.includes('natural')) return 'natural-treasures';
-		if (t.includes('community')) return 'community-prosperity';
-		if (t.includes('responsible') || t.includes('growth')) return 'responsible-growth';
-		if (t.includes('built') || t.includes('transport')) return 'transportation-infrastructure';
-		return null;
-	}
-
 	function fmtDate(ms) {
 		if (!ms) return '';
 		return new Date(ms).toLocaleDateString(undefined, {
@@ -39,17 +30,7 @@
 	const d = $derived.by(() => {
 		const a = tool.attributes;
 
-		const tags = clean(a.sector_tags);
-		const ids = tags
-			? [
-					...new Set(
-						tags
-							.split(',')
-							.map((t) => sectorId(t))
-							.filter(Boolean)
-					)
-				]
-			: [];
+		const ids = sectorIdsFromTags(a.sector_tags);
 		const sectors = ids
 			.filter((id) => id !== '__all')
 			.map((id) => sectorById[id])

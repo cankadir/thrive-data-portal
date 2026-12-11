@@ -15,7 +15,7 @@
 	<MapPageLayout>
 		<SectorSidebar
 			mapTitle={map.cmsTitle ?? map.title}
-			sectorName={sector.name}
+			sectorName={map.title}
 			sectorColor={sector.color}
 			sectorIcon={sector.icon}
 			sectorButton={sector.button}

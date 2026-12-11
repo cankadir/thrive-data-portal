@@ -1,6 +1,5 @@
 <script>
 	import { resolve } from '$app/paths';
-	import { maps } from '$lib/store';
 	import { sectors } from '$lib/sectors';
 	import ThriveLogoColorWhite from '$lib/components/ThriveLogoColorWhite.svelte';
 	import heroBanner from '$lib/assets/landing/hero-banner.webp';
@@ -67,7 +66,7 @@
 							>
 								<span class="pill-main">
 									<img class="pill-icon" src={sector.icon} alt="" />
-									<span class="pill-label">{maps[sector.id].title}</span>
+									<span class="pill-label">{sector.label}</span>
 								</span>
 								<span class="pill-go"><img src={arrowDownRight} alt="" /></span>
 							</a>
@@ -111,7 +110,7 @@
 			</div>
 
 			<p class="start-here">
-				<a href={resolve('/maps/natural-treasures')}>Start here</a> or jump in wherever you want
+				<a href={resolve('/maps/natural-environment')}>Start here</a> or jump in wherever you want
 			</p>
 		</div>
 	</section>
@@ -216,11 +215,10 @@
 
 	/* Hero */
 	.hero {
-		/* The header is an absolute overlay, so 100svh puts blue behind it and
-		   fills the first screen instead of stopping at the 1100px design height. */
-		min-height: 100vh;
-		min-height: 100svh;
-		padding: 14.5rem 0 5rem;
+		/* The header is an absolute overlay, so the hero owns the first screen. */
+		height: 100vh;
+		height: 100svh;
+		padding: 12rem 0 4rem;
 		background-color: #008fa8;
 		background-size: cover;
 		background-position: center;
@@ -235,8 +233,12 @@
 		display: block;
 	}
 
+	.hero-logo :global(.logo.hero) {
+		width: 25rem;
+	}
+
 	.hero-headline {
-		margin-top: 9.875rem;
+		margin-top: 8rem;
 	}
 
 	.beta-pill {
@@ -256,7 +258,7 @@
 
 	.hero h1 {
 		margin: 1.4375rem 0 0;
-		font-size: 6.75rem;
+		font-size: clamp(3.5rem, 11vh, 6.75rem);
 		font-weight: 600;
 		line-height: 1.03;
 		letter-spacing: -0.3375rem;
@@ -615,8 +617,21 @@
 
 	@media (max-width: 900px) {
 		.hero {
-			min-height: 100svh;
+			height: 100vh;
+			height: 100svh;
+			/* The lockup holds the top, the copy sits in the middle-lower band and
+			   the spare height splits above and below it — the same 46/72/28 split
+			   the desktop frame has at 1600x1000. */
 			padding: 9rem 0 4rem;
+			display: flex;
+			flex-direction: column;
+		}
+
+		.hero-inner {
+			display: flex;
+			flex-direction: column;
+			flex: 1;
+			min-height: 0;
 		}
 
 		.hero-logo :global(.logo.hero) {
@@ -624,7 +639,7 @@
 		}
 
 		.hero-headline {
-			margin-top: 4rem;
+			margin-block: auto;
 		}
 
 		.hero h1 {
@@ -673,6 +688,68 @@
 
 		.tagline hr {
 			margin-top: 4rem;
+		}
+	}
+
+	/* Phones: the nav wraps to two rows, so give the hero logo room below it. */
+	@media (max-width: 620px) {
+		.hero {
+			padding-top: 10.5rem;
+		}
+	}
+
+	/* Short phones held sideways: the copy shrinks to fixed sizes so the whole
+	   block still fits the fixed-height hero. 9rem keeps the logo clear of the
+	   two-row nav (91px at these widths). */
+	@media (max-width: 620px) and (max-height: 480px) {
+		.hero {
+			padding-top: 9rem;
+		}
+
+		.hero-logo :global(.logo.hero) {
+			width: 15rem;
+		}
+
+		.hero h1 {
+			font-size: 2rem;
+		}
+
+		.hero-sub {
+			font-size: 1rem;
+		}
+	}
+
+	/* Short desktop windows: the copy centres in whatever height is left. */
+	@media (max-height: 760px) and (min-width: 901px) {
+		.hero {
+			padding: 6rem 0 2rem;
+			display: flex;
+			flex-direction: column;
+		}
+
+		.hero-inner {
+			display: flex;
+			flex-direction: column;
+			flex: 1;
+			min-height: 0;
+		}
+
+		.hero-headline {
+			margin-block: auto;
+		}
+	}
+
+	/* Very short landscape screens need less padding still. 5.5rem just clears
+	   the single-row nav (~5.1rem once the root font steps down). The headline
+	   keeps its auto margins from the rules above, so the copy stays centred. */
+	@media (max-height: 560px) and (min-width: 621px) {
+		.hero {
+			padding: 5.5rem 0 2rem;
+		}
+
+		.hero h1,
+		.hero-sub {
+			margin-top: 1rem;
 		}
 	}
 </style>

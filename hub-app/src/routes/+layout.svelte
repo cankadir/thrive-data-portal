@@ -30,25 +30,39 @@
 	}
 
 	:global(html) {
-		/* Root size drives all rem type + spacing. Step it down on smaller
-		   viewports so the 1600px design scales proportionally instead of
-		   looking oversized. Tune these values to change the ramp. */
+		/* Root size drives all rem type + spacing. The Figma frames are 1600px
+		   wide, so 1600 is the 1:1 design point; below it the root steps down with
+		   the viewport. Tune these values to change the ramp. */
 		font-size: 16px;
 	}
 
+	/* 16px at the 1600 design width, fluid to 14px at 1400. */
 	@media (max-width: 1600px) {
 		:global(html) {
-			font-size: 13px;
+			font-size: clamp(14px, 1vw, 16px);
+		}
+	}
+
+	@media (max-width: 1400px) {
+		:global(html) {
+			font-size: 14px;
 		}
 	}
 
 	@media (max-width: 1200px) {
 		:global(html) {
-			font-size: 12px;
+			font-size: 13px;
 		}
 	}
 
 	@media (max-width: 900px) {
+		:global(html) {
+			font-size: 12px;
+		}
+	}
+
+	/* Phones. */
+	@media (max-width: 720px) {
 		:global(html) {
 			font-size: 11px;
 		}

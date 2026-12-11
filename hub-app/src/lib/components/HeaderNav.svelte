@@ -15,9 +15,9 @@
 
 	const sectorOrder = [
 		'responsible-growth',
-		'transportation-infrastructure',
-		'community-prosperity',
-		'natural-treasures'
+		'built-environment',
+		'community-culture',
+		'natural-environment'
 	];
 
 	const sectors = sectorOrder.map((id) => ({ ...sectorById[id], title: maps[id].title }));
@@ -102,7 +102,8 @@
 	}
 
 	.nav-logo {
-		flex: 0 1 clamp(15.625rem, 32%, 50%);
+		/* The Figma header gives the logo + lockup 706/1600 of the bar (~44%). */
+		flex: 0 1 clamp(15.625rem, 44%, 50%);
 		min-width: 15.625rem;
 		display: flex;
 		align-items: center;
@@ -164,8 +165,10 @@
 	}
 
 	.nav-item {
-		flex: 0 1 15.984375rem;
+		flex: 0 1 auto;
 		min-width: 0;
+		padding: 0 0.75rem;
+		white-space: nowrap;
 		transition: background 0.15s;
 	}
 
@@ -363,8 +366,36 @@
 		text-decoration: underline;
 	}
 
+	/* Narrow laptops: four links + the tagline stop fitting on one row. Let the
+	   logo block size to its content, drop the tagline and free the two fixed
+	   link widths so the text can't overflow the bar. */
+	@media (max-width: 1100px) {
+		.nav-logo,
+		.nav-logo.landing-logo {
+			flex: 0 1 auto;
+		}
+
+		.resource-hub-tagline {
+			display: none;
+		}
+
+		.nav .nav-item,
+		.nav.landing .nav-item {
+			font-size: 1rem;
+		}
+
+		.nav .nav-activity,
+		.nav .nav-sector,
+		.nav.landing .nav-activity,
+		.nav.landing .nav-sector {
+			flex: 0 0 auto;
+			width: auto;
+		}
+	}
+
 	@media (max-width: 900px) {
-		.nav {
+		.nav,
+		.nav.landing {
 			height: auto;
 			flex-wrap: wrap;
 			padding: 0.5rem;
@@ -412,6 +443,41 @@
 		.sector-toggle,
 		.dropdown-item {
 			font-size: 1rem;
+		}
+	}
+
+	/* Phones: four links never fit one row, so let them wrap under the logo.
+	   The `.nav.landing` variants need matching selectors or their fixed widths
+	   (16rem activity, 15.98rem sector) win on specificity. */
+	@media (max-width: 620px) {
+		.nav .nav-items,
+		.nav.landing .nav-items {
+			flex-wrap: wrap;
+			justify-content: center;
+			row-gap: 0.25rem;
+			column-gap: 0.25rem;
+		}
+
+		.nav .nav-item,
+		.nav.landing .nav-item {
+			flex: 0 0 calc(50% - 0.25rem);
+			width: auto;
+			padding: 0.25rem 0.25rem;
+			font-size: 0.875rem;
+		}
+
+		.nav .nav-activity,
+		.nav .nav-sector,
+		.nav.landing .nav-activity,
+		.nav.landing .nav-sector {
+			flex: 0 0 calc(50% - 0.25rem);
+			width: auto;
+		}
+
+		.nav .sector-toggle,
+		.nav.landing .sector-toggle {
+			padding: 0.25rem 0.5rem;
+			font-size: 0.875rem;
 		}
 	}
 </style>

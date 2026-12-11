@@ -1,3 +1,5 @@
+import { normalizeSectorToken } from '$lib/resourceUtils';
+
 /**
  * Registry of data-entry surveys backed by an ArcGIS FeatureServer layer.
  *
@@ -42,14 +44,25 @@
  *                   Survey123 does not treat the file as survey-related (and so does
  *                   not delete it on edit); it still lists any legacy photo_1 files.
  */
-/** Friendly labels for the `sector` values used in the Regional Activity Map dataset. */
+/**
+ * Friendly labels for the `sector` values used in the Regional Activity Map dataset.
+ * Lookup is by normalized token (`natural_environment`), so `Natural Environment`,
+ * `natural_environment` and ` NATURAL  ENVIRONMENT ` all land here. The pre-rename
+ * keys stay until the older Esri rows are rewritten.
+ */
 const SECTOR_LABELS = {
-	community_prosperity: 'Community Prosperity',
 	responsible_growth: 'Responsible Growth',
-	natural_treasures: 'Natural Treasures',
-	transportation_infrastructure: 'Transportation + Infrastructure',
+	natural_environment: 'The Natural Environment',
+	built_environment: 'The Built Environment',
+	community_culture: 'Community Culture',
+	all: 'All sectors',
+	all_sectors: 'All sectors',
 	other: 'Other',
-	all: 'All'
+	// Pre-rename values still stored in Esri.
+	natural_treasures: 'The Natural Environment',
+	transportation_infrastructure: 'The Built Environment',
+	transportation_and_infrastructu: 'The Built Environment',
+	community_prosperity: 'Community Culture'
 };
 
 /** `"a,b"` or `"Snake_case"` → `"Friendly, Labels"`. Unknown values pass through. */
@@ -57,12 +70,9 @@ function formatSectors(value) {
 	if (!value) return '';
 	return String(value)
 		.split(',')
-		.map((part) => part.trim())
+		.map(normalizeSectorToken)
 		.filter(Boolean)
-		.map(
-			(part) =>
-				SECTOR_LABELS[part] ?? SECTOR_LABELS[part.toLowerCase().replace(/\s+/g, '_')] ?? part
-		)
+		.map((token) => SECTOR_LABELS[token] ?? token)
 		.join(', ');
 }
 
