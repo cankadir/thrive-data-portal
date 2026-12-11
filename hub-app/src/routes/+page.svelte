@@ -1,375 +1,678 @@
 <script>
+	import { resolve } from '$app/paths';
 	import { maps } from '$lib/store';
-	import thriveLogo from '$lib/assets/thrive-logo.png';
-	import mapPinIcon from '$lib/assets/icons/icon/map-pin.png';
-	import targetIcon from '$lib/assets/icons/icon/target.png';
-	import chartIcon from '$lib/assets/icons/icon/line-chart.png';
-	import cursorIcon from '$lib/assets/icons/icon/navigation-cursor.png';
+	import { sectors } from '$lib/sectors';
+	import ThriveLogoColorWhite from '$lib/components/ThriveLogoColorWhite.svelte';
+	import heroBanner from '$lib/assets/landing/hero-banner.webp';
+	import aboutMap from '$lib/assets/landing/about-map.jpg';
+	import arrowDownRight from '$lib/assets/landing/icons/arrow-down-right.svg';
+	import accordionOpen from '$lib/assets/landing/icons/accordion-open.svg';
+	import accordionClose from '$lib/assets/landing/icons/accordion-close.svg';
+	import faqAbout from '$lib/assets/landing/icons/faq-about.svg';
+	import faqWhatsInTool from '$lib/assets/landing/icons/faq-whats-in-tool.svg';
+	import faqWhatsNext from '$lib/assets/landing/icons/faq-whats-next.svg';
+	import faqProject from '$lib/assets/landing/icons/faq-project.svg';
+	import faqContact from '$lib/assets/landing/icons/faq-contact.svg';
 
-	const sectors = [
-		{ id: 'responsible-growth', color: '#f68a46', icon: chartIcon },
-		{ id: 'natural-treasures', color: '#a9b54d', icon: mapPinIcon },
-		{ id: 'transportation-infrastructure', color: '#33a5b9', icon: cursorIcon },
-		{ id: 'community-prosperity', color: '#81749a', icon: targetIcon }
+	const lorem =
+		'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.';
+
+	const faq = [
+		{ question: 'About the information in this tool.', icon: faqAbout, answer: lorem },
+		{ question: "What's in the Tool?", icon: faqWhatsInTool, answer: lorem },
+		{ question: "What's Next?", icon: faqWhatsNext, answer: lorem },
+		{ question: 'Have a Project for the Regional Activity Map?', icon: faqProject, answer: lorem },
+		{ question: 'Contact Us', icon: faqContact, answer: lorem }
 	];
 </script>
 
 <main class="landing">
-	<section class="hero">
-		<div class="wrap">
-			<h1>Thrive Resource Hub</h1>
+	<section class="hero" style="background-image: url({heroBanner})">
+		<div class="hero-inner">
+			<div class="hero-logo"><ThriveLogoColorWhite variant="hero" /></div>
+			<div class="hero-headline">
+				<p class="beta-pill">Beta</p>
+				<h1>Regional Resource Hub</h1>
+				<p class="hero-sub">
+					An interactive data and mapping tool for communities in the tri-state, greater Chattanooga
+					region.
+				</p>
+			</div>
 		</div>
 	</section>
 
-	<section class="steps">
-		<div class="wrap">
-			<div class="steps-grid">
-				<div class="step">
-					<p class="step-head">① See the work that's happening across the region</p>
-					<a class="card card-yellow" href="/regional-activity">
-						<h2>Regional Activity Map</h2>
-						<ul>
-							<li>What, where + how work is getting done</li>
-							<li>
-								Participate, add your projects to the map: <span class="link">www.link.com</span>
-							</li>
-						</ul>
-					</a>
-				</div>
+	<section class="notice">
+		<div class="main-wrap">
+			<p class="publication">
+				<strong>The Regional Resource Hub is currently in beta testing.</strong>
+				Over the coming months, the Thrive team will continue to build and improve functionality, user
+				experience, and data relevance for a full launch in Summer 2027. Please contact us to schedule
+				a demonstration. As you explore the resource, your feedback is appreciated. To suggest improvements
+				or ideas, please contact <a href="mailto:info@thriveregion.org">info@thriveregion.org</a>.
+			</p>
 
-				<div class="step">
-					<p class="step-head">② Understand the state of the region across 4 sectors</p>
-					<div class="sector-card">
+			<div class="directory">
+				<div class="entry">
+					<div class="entry-purpose">
+						<p class="entry-num">01</p>
+						<p class="entry-title">Sector Profile Maps</p>
+						<p class="entry-copy">Understand the state of the region across 4 sectors</p>
+					</div>
+					<div class="entry-actions">
 						{#each sectors as sector (sector.id)}
 							<a
-								class="sector-row"
-								href="/maps/{sector.id}"
-								style="background-color: {sector.color}"
+								class="pill"
+								href={resolve('/maps/[id]', { id: sector.id })}
+								style="--pill: {sector.color}; --pill-hover: {sector.hover}"
 							>
-								<img src={sector.icon} alt="" />
-								<span>{maps[sector.id].title}</span>
+								<span class="pill-main">
+									<img class="pill-icon" src={sector.icon} alt="" />
+									<span class="pill-label">{maps[sector.id].title}</span>
+								</span>
+								<span class="pill-go"><img src={arrowDownRight} alt="" /></span>
 							</a>
 						{/each}
 					</div>
 				</div>
 
-				<div class="step">
-					<p class="step-head">③ Go deep into data and more analysis</p>
-					<a class="card card-yellow" href="/resources">
-						<h2>Resource library</h2>
-						<p>
+				<div class="entry">
+					<div class="entry-purpose">
+						<p class="entry-num">02</p>
+						<p class="entry-copy">See the work that's happening across the region</p>
+					</div>
+					<div class="entry-actions">
+						<a class="pill pill-plain" href={resolve('/regional-activity')}>
+							<span class="pill-label">Regional Activity Map</span>
+							<span class="pill-go"><img src={arrowDownRight} alt="" /></span>
+						</a>
+						<p class="participate">
+							Participate: add your projects to the map:
+							<span class="participate-link">www.link.com</span>
+						</p>
+					</div>
+				</div>
+
+				<div class="entry">
+					<div class="entry-purpose">
+						<p class="entry-num">03</p>
+						<p class="entry-copy">Go deep into data and more analysis</p>
+					</div>
+					<div class="entry-actions">
+						<a class="pill pill-plain pill-library" href={resolve('/resources')}>
+							<span class="pill-label">Resource library</span>
+							<span class="pill-go"><img src={arrowDownRight} alt="" /></span>
+						</a>
+						<p class="entry-copy entry-copy-last">
 							Find interactive maps and apps, tools, storymaps and more that provide deep dives into
 							the topics data and analysis
 						</p>
-					</a>
+					</div>
 				</div>
 			</div>
 
-			<p class="steps-foot">Start here or jump in wherever you want</p>
+			<p class="start-here">
+				<a href={resolve('/maps/natural-treasures')}>Start here</a> or jump in wherever you want
+			</p>
 		</div>
 	</section>
 
 	<section class="about">
-		<div class="wrap about-grid">
-			<div class="about-text">
-				<h2>About the Resource Hub</h2>
-
-				<p class="about-lead">Find everything you need in one place</p>
-				<ul>
-					<li>Curated data that is harmonized across the 3 states and 16 counties in our region</li>
-					<li>updated annually</li>
-					<li>transparent, see our methods and sources</li>
-				</ul>
-
-				<hr />
-
-				<p class="about-lead">Other information</p>
-				<p>
-					Nam pulvinar blandit velit, id condimentum diam faucibus at. Aliquam lacus nisi,
-					sollicitudin at nisi nec, fermentum congue felis. Quisque mauris dolor, fringilla sed
-					tincidunt ac, finibus non odio.
-				</p>
+		<div class="main-wrap">
+			<div class="about-grid">
+				<h2>About the<br />Resource Hub Beta Launch,<br />October, 2026</h2>
+				<div class="about-copy">
+					<p>
+						It takes informed people from all corners of a community and a region to build a shared
+						future. The Resource Hub, powered by Thrive, is a data portal that provides
+						decision-makers a single, trusted source for relevant information, such as population
+						trends, land use patterns, transportation assets, and more.
+					</p>
+					<p>
+						This regional data portal builds local capacity by pulling scattered information into
+						one place and providing tools such as maps, visualizations, and research for community
+						leaders, policymakers, and organizations to access and interpret.
+					</p>
+					<p>
+						The Resource Hub reflects Thrive's core value to be "knowledge-driven" and the
+						organization's commitment to placing high-quality, relevant, actionable knowledge
+						directly into the hands of local communities of every size to pursue strategies for a
+						strong, resilient, and connected future.
+					</p>
+				</div>
 			</div>
 
-			<div class="about-placeholder"></div>
+			<div class="faq">
+				{#each faq as item (item.question)}
+					<details class="faq-item">
+						<summary>
+							<img class="faq-icon" src={item.icon} alt="" />
+							<span class="faq-question">{item.question}</span>
+							<img class="faq-open" src={accordionOpen} alt="" />
+							<img class="faq-close" src={accordionClose} alt="" />
+						</summary>
+						<p class="faq-answer">{item.answer}</p>
+					</details>
+				{/each}
+			</div>
+		</div>
+	</section>
+
+	<section class="how">
+		<div class="main-wrap how-grid">
+			<div class="how-copy">
+				<h2>How Data is Presented in the Resource Hub</h2>
+				<ol>
+					<li>
+						<strong>Within Thrive's core 16 county boundary.</strong>
+						County data is represented for the 16 counties of the tri-state, greater Chattanooga region.
+						Some maps may also include counties adjacent to the region.
+					</li>
+					<li>
+						<strong>By Watershed.</strong>
+						Watershed boundaries are used to define areas of environmental and ecological concern. These
+						are the core watershed areas of the Thrive region.
+					</li>
+					<li>
+						<strong>In Sidebar Navigation.</strong>
+						Use the sidebar to read more about topics of interest and turn data layers on and off.
+					</li>
+				</ol>
+			</div>
+			<div class="how-map">
+				<img src={aboutMap} alt="Map of the Thrive region" />
+			</div>
 		</div>
 	</section>
 
 	<section class="tagline">
-		<div class="wrap">
-			<h2>Tag line for resource hub</h2>
+		<div class="wide-wrap">
+			<h2>Tag line</h2>
 			<p>
 				Find the data you need. A curated selection of datasets is available to download in multiple
 				formats for use in projects. Download at this page with an easy to use interface that allows
 				you to search and customize your downloads.
 			</p>
+			<hr />
+			<div class="footer-logo"><ThriveLogoColorWhite variant="footer" /></div>
 		</div>
 	</section>
-
-	<footer class="footer">
-		<hr />
-		<img src={thriveLogo} alt="Thrive Regional Partnership" />
-	</footer>
 </main>
 
 <style>
 	.landing {
-		background: #e0e0d9;
-		min-height: 100vh;
+		background: #ecece8;
 		color: #000;
 	}
 
-	.wrap {
-		max-width: 1144px;
+	.main-wrap {
+		width: min(62.5rem, calc(100% - 4rem));
 		margin: 0 auto;
-		padding: 0 32px;
+	}
+
+	.wide-wrap {
+		width: min(75rem, calc(100% - 4rem));
+		margin: 0 auto;
 	}
 
 	/* Hero */
 	.hero {
-		padding: 120px 0 64px;
+		/* The header is an absolute overlay, so 100svh puts blue behind it and
+		   fills the first screen instead of stopping at the 1100px design height. */
+		min-height: 100vh;
+		min-height: 100svh;
+		padding: 14.5rem 0 5rem;
+		background-color: #008fa8;
+		background-size: cover;
+		background-position: center;
+	}
+
+	.hero-inner {
+		width: min(75rem, calc(100% - 4rem));
+		margin: 0 auto;
+	}
+
+	.hero-logo {
+		display: block;
+	}
+
+	.hero-headline {
+		margin-top: 9.875rem;
+	}
+
+	.beta-pill {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 3.3125rem;
+		margin: 0;
+		padding: 0.75rem 1.25rem;
+		background: #ffc425;
+		border-radius: 1.25rem;
+		font-size: 1.5rem;
+		font-weight: 700;
+		line-height: 1;
+		color: #fff;
 	}
 
 	.hero h1 {
+		margin: 1.4375rem 0 0;
+		font-size: 6.75rem;
+		font-weight: 600;
+		line-height: 1.03;
+		letter-spacing: -0.3375rem;
+		color: #fff;
+	}
+
+	.hero-sub {
+		max-width: 51.25rem;
+		margin: 1.4375rem 0 0;
+		font-size: 1.75rem;
+		font-weight: 700;
+		line-height: 1.4;
+		color: #fff;
+	}
+
+	/* Beta notice + directory */
+	.notice {
+		padding: 7.6875rem 0 0;
+	}
+
+	.publication {
 		margin: 0;
-		font-size: clamp(48px, 6vw, 76px);
-		font-weight: 900;
-		line-height: 1.05;
+		font-size: 1.125rem;
+		line-height: 1.75rem;
+	}
+
+	.publication strong {
+		font-weight: 700;
+	}
+
+	.publication a {
+		color: inherit;
+	}
+
+	.directory {
+		display: flex;
+		flex-direction: column;
+		gap: 3.8125rem;
+		margin-top: 4.0625rem;
+	}
+
+	.entry {
+		display: grid;
+		grid-template-columns: 23.25rem minmax(0, 1fr);
+		gap: 4rem;
+		align-items: start;
+	}
+
+	.entry-num {
+		margin: 0 0 1.5rem;
+		font-size: 4.5rem;
+		font-weight: 700;
+		line-height: 0.95;
 		color: #008fa8;
 	}
 
-	/* 1-2-3 cards */
-	.steps {
-		padding-bottom: 32px;
+	.entry-title {
+		margin: 0 0 1.5rem;
+		font-size: 1.25rem;
+		font-weight: 700;
+		line-height: 1.375rem;
 	}
 
-	.steps-grid {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 32px;
-	}
-
-	.step {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.step-head {
-		margin: 0 0 12px;
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 26px;
-		color: #444;
-	}
-
-	.card {
-		display: block;
-		border: 1px solid #000;
-		border-radius: 16px;
-		padding: 14px 16px;
-		text-decoration: none;
-		color: #000;
-		transition:
-			box-shadow 0.15s ease,
-			transform 0.15s ease;
-	}
-
-	.card:hover,
-	.card:focus-visible {
-		box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
-		transform: translateY(-2px);
-	}
-
-	.card-yellow {
-		background: #ffc425;
-	}
-
-	.card h2 {
-		margin: 0 0 12px;
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 32px;
-	}
-
-	.card p,
-	.card ul {
+	.entry-copy {
 		margin: 0;
-		font-size: 20px;
-		font-weight: 400;
-		line-height: 26px;
+		font-size: 1.3125rem;
+		font-weight: 500;
+		line-height: 1.4;
 	}
 
-	.card ul {
-		padding-left: 1.2em;
-	}
-
-	.card li {
-		margin-bottom: 4px;
-	}
-
-	.link {
-		text-decoration: underline;
-	}
-
-	/* Sector card */
-	.sector-card {
+	.entry-actions {
 		display: flex;
 		flex-direction: column;
+		gap: 1.125rem;
+		min-width: 0;
 	}
 
-	.sector-row {
-		position: relative;
+	.pill {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		padding: 8px 16px;
-		border: 1px solid #000;
+		justify-content: space-between;
+		gap: 0.5rem;
+		min-height: 3.125rem;
+		padding: 0.25rem 0.75rem;
+		background: var(--pill, #ffc425);
+		border-radius: 1rem;
+		color: #fff;
 		text-decoration: none;
-		color: #000;
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 24px;
-		transition:
-			box-shadow 0.15s ease,
-			filter 0.15s ease;
+		transition: background-color var(--anim-duration) var(--anim-ease);
 	}
 
-	.sector-row:hover,
-	.sector-row:focus-visible {
-		box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
-		filter: brightness(1.05);
-		z-index: 1;
+	.pill:hover {
+		background: var(--pill-hover, #ffd051);
 	}
 
-	.sector-row + .sector-row {
-		border-top: none;
+	.pill-main {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-width: 0;
 	}
 
-	.sector-row:first-child {
-		border-radius: 16px 16px 0 0;
-	}
-
-	.sector-row:last-child {
-		border-radius: 0 0 16px 16px;
-	}
-
-	.sector-row img {
-		width: 30px;
-		height: 30px;
+	.pill-icon {
+		width: 1.875rem;
+		height: 1.875rem;
 		flex-shrink: 0;
 		object-fit: contain;
 	}
 
-	.steps-foot {
-		margin: 24px 0 0;
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 26px;
-		color: #444;
+	.pill-label {
+		font-size: 1.25rem;
+		font-weight: 700;
+		line-height: 1.375rem;
 	}
 
-	/* About */
+	.pill-go {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.875rem;
+		height: 1.875rem;
+		flex-shrink: 0;
+	}
+
+	.pill-go img {
+		width: 1.25rem;
+		height: 1.25rem;
+		transform: rotate(-90deg);
+		transition: transform var(--anim-duration) var(--anim-ease);
+	}
+
+	.pill:hover .pill-go img {
+		transform: rotate(0deg);
+	}
+
+	.pill-plain {
+		--pill: #ffc425;
+		--pill-hover: #ffd051;
+		padding: 0.75rem 1rem;
+	}
+
+	.pill-plain .pill-label {
+		font-size: 1.375rem;
+		line-height: 2rem;
+	}
+
+	.pill-library {
+		--pill: #f05133;
+		--pill-hover: #f3745c;
+	}
+
+	.participate {
+		margin: 0;
+		font-size: 1.25rem;
+		font-weight: 500;
+		line-height: 1.9375rem;
+	}
+
+	.participate-link {
+		text-decoration: underline;
+		text-underline-position: from-font;
+	}
+
+	.entry-copy-last {
+		font-size: 1.25rem;
+		line-height: 1.625rem;
+	}
+
+	.start-here {
+		margin: 3.8125rem 0 0;
+		font-size: 1.5rem;
+		font-weight: 700;
+		line-height: 1.5625rem;
+	}
+
+	.start-here a {
+		color: inherit;
+		text-decoration: underline;
+	}
+
+	/* About + FAQ */
 	.about {
-		padding: 64px 0;
+		padding: 13.125rem 0 0;
 	}
 
 	.about-grid {
 		display: grid;
-		grid-template-columns: 1fr 360px;
-		gap: 32px;
+		grid-template-columns: 37.22% minmax(0, 1fr);
+		gap: 2rem;
 		align-items: start;
 	}
 
-	.about-text h2 {
-		margin: 0 0 24px;
-		font-size: 32px;
-		font-weight: 900;
-		line-height: 48px;
-	}
-
-	.about-lead {
-		margin: 0 0 8px;
-		font-size: 22px;
-		font-weight: 600;
-		line-height: 28px;
-	}
-
-	.about-text ul {
+	.about h2 {
 		margin: 0;
-		padding-left: 1.2em;
-		font-size: 20px;
-		line-height: 28px;
-	}
-
-	.about-text hr {
-		margin: 24px 0;
-		border: none;
-		border-top: 1px solid #000;
-	}
-
-	.about-text p:not(.about-lead) {
-		margin: 0;
-		font-size: 20px;
-		line-height: 28px;
-	}
-
-	.about-placeholder {
-		height: 359px;
-		border-radius: 16px;
-		background: #f0f0f0;
-		box-shadow: 8px 8px 4px 0 rgba(0, 0, 0, 0.25);
-		opacity: 0.6;
-	}
-
-	/* Tagline */
-	.tagline {
-		padding: 32px 0 64px;
-		text-align: right;
-	}
-
-	.tagline h2 {
-		margin: 0 0 12px;
-		font-size: clamp(36px, 5vw, 58px);
-		font-weight: 900;
-		line-height: 1.05;
+		font-size: 3rem;
+		font-weight: 700;
+		line-height: 3.375rem;
 		color: #625181;
 	}
 
-	.tagline p {
-		margin: 0 0 0 auto;
-		max-width: 858px;
-		font-size: 20px;
-		line-height: 28px;
+	.about-copy p {
+		margin: 0 0 0.75rem;
+		font-size: 1rem;
+		line-height: 1.5;
 	}
 
-	/* Footer */
-	.footer {
-		padding: 32px 12px 48px;
+	.about-copy p:last-child {
+		margin-bottom: 0;
 	}
 
-	.footer hr {
-		margin: 0 0 24px;
-		border: none;
+	.faq {
+		margin-top: 4rem;
+	}
+
+	.faq-item {
 		border-top: 1px solid #000;
 	}
 
-	.footer img {
-		height: 72px;
-		width: auto;
+	.faq-item:last-child {
+		border-bottom: 1px solid #000;
+	}
+
+	.faq-item summary {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+		padding: 0.875rem 0.25rem;
+		cursor: pointer;
+		list-style: none;
+	}
+
+	.faq-item summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.faq-icon {
+		width: 2rem;
+		height: 2rem;
+		flex-shrink: 0;
+	}
+
+	.faq-question {
+		flex: 1;
+		font-size: 1.25rem;
+		font-weight: 700;
+		line-height: 1.75rem;
+	}
+
+	.faq-open,
+	.faq-close {
+		width: 1.25rem;
+		height: 1.25rem;
+		flex-shrink: 0;
+		margin-top: 0.125rem;
+	}
+
+	.faq-close,
+	.faq-item[open] .faq-open {
+		display: none;
+	}
+
+	.faq-item[open] .faq-close {
+		display: block;
+	}
+
+	.faq-answer {
+		margin: 0;
+		padding: 0 2rem 1rem 3.125rem;
+		font-size: 1rem;
+		line-height: 1.35;
+	}
+
+	/* How data is presented */
+	.how {
+		padding: 13.125rem 0 0;
+	}
+
+	.how-grid {
+		display: grid;
+		grid-template-columns: 22.5rem 37.5625rem;
+		justify-content: space-between;
+		gap: 2rem;
+		align-items: start;
+	}
+
+	.how h2 {
+		margin: 0 0 0.75rem;
+		font-size: 3rem;
+		font-weight: 700;
+		line-height: 3.375rem;
+		color: #625181;
+	}
+
+	.how ol {
+		margin: 0;
+		padding-left: 1.2em;
+		font-size: 1rem;
+		line-height: 1.5;
+	}
+
+	.how li {
+		margin-bottom: 0.75rem;
+	}
+
+	.how li:last-child {
+		margin-bottom: 0;
+	}
+
+	.how-map {
+		height: 34.875rem;
+		overflow: hidden;
+		background: #fff;
+		border: 1px solid #000;
+		border-radius: 1rem;
+	}
+
+	.how-map img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	/* Tagline + footer */
+	.tagline {
+		margin-top: 11.25rem;
+		padding: 10.6875rem 0 4.5rem;
+		background: #81749a;
+		color: #fff;
+	}
+
+	.tagline h2 {
+		margin: 0 0 1.25rem;
+		font-size: 3.875rem;
+		font-weight: 700;
+		line-height: 1.08;
+		letter-spacing: -0.155rem;
+	}
+
+	.tagline p {
+		max-width: 51.9375rem;
+		margin: 0;
+		font-size: 1.125rem;
+		line-height: 1.75rem;
+	}
+
+	.tagline hr {
+		margin: 10.5625rem 0 0;
+		border: none;
+		border-top: 1px solid #fff;
+	}
+
+	.footer-logo {
+		margin-top: 2rem;
 	}
 
 	@media (max-width: 900px) {
 		.hero {
-			padding: 64px 0 40px;
+			min-height: 100svh;
+			padding: 9rem 0 4rem;
 		}
 
-		.steps-grid,
-		.about-grid {
+		.hero-logo :global(.logo.hero) {
+			width: 18rem;
+		}
+
+		.hero-headline {
+			margin-top: 4rem;
+		}
+
+		.hero h1 {
+			font-size: clamp(2.75rem, 9vw, 4.5rem);
+			letter-spacing: -0.15rem;
+		}
+
+		.hero-sub {
+			font-size: 1.25rem;
+		}
+
+		.entry,
+		.about-grid,
+		.how-grid {
 			grid-template-columns: 1fr;
+			gap: 1.5rem;
 		}
 
-		.about-placeholder {
-			height: 200px;
+		.about,
+		.how {
+			padding-top: 5rem;
+		}
+
+		.start-here {
+			margin-top: 2rem;
+		}
+
+		.about h2,
+		.how h2 {
+			font-size: 2.25rem;
+			line-height: 1.15;
+		}
+
+		.how-map {
+			height: 22rem;
+		}
+
+		.tagline {
+			margin-top: 5rem;
+			padding: 5rem 0 3rem;
+		}
+
+		.tagline h2 {
+			font-size: 2.5rem;
+		}
+
+		.tagline hr {
+			margin-top: 4rem;
 		}
 	}
 </style>

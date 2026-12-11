@@ -1,14 +1,25 @@
-// This file is used to fetch the layer metadata for the map layers
-// Sublayer information was wrong f missing, this file ensures the metadata is recieved from the layer itself and the service catalog
+// Layer content for the map panel. Descriptions and links are read from the
+// `cms_simple` table (see cmsContent.js) and matched by map name + layer title,
+// which is authoritative for the sector maps — there is no fallback to
+// REST/portal metadata.
 
 import { get } from 'svelte/store';
 import { mapView } from '$lib/mapStore';
+import {
+	matchCmsRow,
+	cmsTitle,
+	cmsDescription,
+	cmsLinks,
+	clearCmsCache
+} from '$lib/map/cmsContent';
 
-/** @type {Map<string, Promise<{ description: string | null, copyright: string | null, source: string }>>} */
-const cache = new Map();
+/** @typedef {{ title: string | null, description: string | null, source: { text: string, url: string | null } | null, interHub: { name: string, url: string | null } | null }} LayerContent */
 
-/** @type {Map<string, Promise<{ id: number, name: string }[]>>} */
-const serviceCatalogCache = new Map();
+/** @param {object} row */
+function contentFromRow(row) {
+	const { source, interHub } = cmsLinks(row);
+	return { title: cmsTitle(row), description: cmsDescription(row), source, interHub };
+}
 
 /** @type {Map<string, Promise<string | null>>} */
 const visualFieldCache = new Map();
@@ -29,9 +40,7 @@ export async function fetchLayerVisualFieldAlias(layerId, options = {}) {
 	}
 
 	const request = (async () => {
-		const view = get(mapView);
-		const layer = view?.map?.findLayerById(layerId);
-
+		const layer = get(mapView)?.map?.findLayerById(layerId);
 		if (!layer) return null;
 
 		try {
@@ -40,14 +49,27 @@ export async function fetchLayerVisualFieldAlias(layerId, options = {}) {
 			console.warn('[Layer metadata] Failed to load layer:', layerId, error);
 		}
 
-		const renderer = layer.renderer;
-		const fieldName = renderer?.field1 ?? renderer?.field ?? renderer?.field2;
+		const fieldName = resolveRendererField(layer.renderer);
 		if (!fieldName) return null;
 
+		// `getFieldAlias` prefers the web-map fieldConfiguration alias (a saved
+		// "River Access Type" override) over the service alias, which is often
+		// just the raw column name.
 		const field = (layer.fields ?? []).find(
 			(/** @type {{ name: string }} */ f) => f.name === fieldName
 		);
-		return field?.alias || fieldName || null;
+		const configured = layer.getFieldAlias?.(fieldName)?.trim();
+		if (configured && configured !== fieldName) return configured;
+
+		const fieldAlias = field?.alias?.trim();
+		if (fieldAlias && fieldAlias !== fieldName) return fieldAlias;
+
+		// Raster layers are the exception: an ImageServer never lists the
+		// classification field (`ClassName`, `value`) in `fields`, so both lookups
+		// above fail. The only human label Esri publishes is the popup's field
+		// label — prefixed `Raster.ClassName` → "Projected Land Cover". When even
+		// that is absent, return null: a raw column name is worse than no heading.
+		return popupFieldLabel(layer.popupTemplate, fieldName);
 	})();
 
 	visualFieldCache.set(cacheKey, request);
@@ -55,228 +77,89 @@ export async function fetchLayerVisualFieldAlias(layerId, options = {}) {
 }
 
 /**
- * Fetch layer-specific description + copyright using the live ArcGIS layer.
- * @param {string} layerId
- * @param {{ layerUrl?: string | null }} [options]
+ * Label the popup config gives a field.
+ *
+ * Two raster quirks: image-service fields are prefixed `Raster.`, and the
+ * renderer's value field is a pseudo-field — `value`/`Value` is exposed to the
+ * popup as `Raster.ServicePixelValue` (which is where the display name is set).
+ * Esri's own placeholder labels there are not headings, so they resolve to null.
+ * @param {any} popupTemplate
+ * @param {string} fieldName
  */
-export async function fetchLayerMetadata(layerId, options = {}) {
-	if (!layerId) {
-		return { description: null, copyright: null, source: 'none' };
-	}
+function popupFieldLabel(popupTemplate, fieldName) {
+	const infos = popupTemplate?.fieldInfos ?? [];
+	const candidates = [
+		fieldName,
+		`Raster.${fieldName}`,
+		RASTER_POPUP_FIELDS[fieldName.toLowerCase()]
+	].filter(Boolean);
 
-	const cacheKey = `${layerId}:${options.layerUrl ?? ''}`;
-	if (cache.has(cacheKey)) {
-		return cache.get(cacheKey);
-	}
-
-	const request = (async () => {
-		const view = get(mapView);
-		const layer = view?.map?.findLayerById(layerId);
-
-		if (!layer) {
-			console.warn('[Layer metadata] Layer not found:', layerId);
-			return { description: null, copyright: null, source: 'missing-layer' };
-		}
-
-		try {
-			await layer.load();
-		} catch (error) {
-			console.warn('[Layer metadata] Failed to load layer:', layerId, error);
-		}
-
-		const candidateUrls = collectMetadataUrls(layer, options.layerUrl);
-
-		for (const metadataUrl of candidateUrls) {
-			const restMetadata = await fetchSublayerRest(metadataUrl);
-			if (restMetadata) {
-				return restMetadata;
-			}
-		}
-
-		// Stale web-map URLs (e.g. /162 when service only has /152) — match by title
-		const serviceUrl = getServiceRoot(candidateUrls[0] ?? layer.url ?? options.layerUrl);
-		if (serviceUrl && layer.title) {
-			const resolved = await fetchMetadataByTitle(serviceUrl, layer.title);
-			if (resolved) {
-				return resolved;
-			}
-		}
-
-		const sourceDescription = layer.sourceJSON?.description?.trim();
-		const sourceCopyright = layer.sourceJSON?.copyrightText?.trim();
-
-		if (sourceDescription || sourceCopyright) {
-			return {
-				description: sourceDescription || null,
-				copyright: sourceCopyright || null,
-				source: 'source-json'
-			};
-		}
-
-		// Skip parent Feature Service portal copy — it is shared across all sublayers
-		if (layer.portalItem && !isSharedFeatureServiceLayer(layer)) {
-			try {
-				await layer.portalItem.load();
-				const description = layer.portalItem.description?.trim() || null;
-
-				if (description) {
-					return {
-						description,
-						copyright: layer.copyright?.trim() || null,
-						source: 'portal-item'
-					};
-				}
-			} catch (error) {
-				console.warn('[Layer metadata] Portal item fetch failed:', layerId, error);
-			}
-		}
-
-		return {
-			description: layer.description?.trim() || null,
-			copyright: layer.copyright?.trim() || null,
-			source: 'layer-props'
-		};
-	})();
-
-	cache.set(cacheKey, request);
-	return request;
+	const match = infos.find((/** @type {{ fieldName: string }} */ info) =>
+		candidates.includes(info.fieldName)
+	);
+	const label = match?.label?.trim();
+	if (!label || label === fieldName) return null;
+	return GENERIC_RASTER_LABELS.has(label.toLowerCase()) ? null : label;
 }
 
-/** @param {import('@arcgis/core/layers/Layer').default} layer @param {string | null | undefined} storedUrl */
-function collectMetadataUrls(layer, storedUrl) {
-	/** @type {string[]} */
-	const urls = [];
+/** Raster renderer fields as they appear in `popupInfo.fieldInfos`. */
+const RASTER_POPUP_FIELDS = {
+	value: 'Raster.ServicePixelValue',
+	count: 'Raster.Count',
+	red: 'Raster.Red',
+	green: 'Raster.Green',
+	blue: 'Raster.Blue'
+};
 
-	for (const raw of [layer.url, storedUrl, layer.portalItem?.url]) {
-		const resolved = resolveMetadataUrl(raw, layer);
-		if (resolved && !urls.includes(resolved)) {
-			urls.push(resolved);
-		}
-	}
+/** Esri's default raster labels — placeholders, not real headings. */
+const GENERIC_RASTER_LABELS = new Set(['pixel value', 'service pixel value', 'raw pixel value']);
 
-	return urls;
+/**
+ * Field a renderer is symbolized by. Renderers expose it differently:
+ * `field1`/`field2`/`field3` (unique-value), `field` (class-breaks, heatmap,
+ * proportional), size/color `visualVariables[].field`, and `normalizationField`.
+ * @param {any} renderer
+ * @returns {string | null}
+ */
+function resolveRendererField(renderer) {
+	if (!renderer) return null;
+
+	const candidates = [
+		renderer.field1,
+		renderer.field,
+		renderer.field2,
+		renderer.field3,
+		...(renderer.visualVariables ?? []).map((/** @type {any} */ variable) => variable.field),
+		renderer.normalizationField
+	];
+
+	const field = candidates.find((name) => typeof name === 'string' && name.trim());
+	return field ?? null;
 }
 
-/** @param {string | null | undefined} url @param {import('@arcgis/core/layers/Layer').default} layer */
-function resolveMetadataUrl(url, layer) {
-	const base = url?.replace(/\/+$/, '').replace(/\?.*$/, '');
-	if (!base) return null;
+/**
+ * Batch CMS content for many layers/groups at once: the table is loaded once
+ * (cached in `loadCmsRows`) and matched in memory by title.
+ * @param {string | null | undefined} mapTitle
+ * @param {{ id: string, title: string }[]} entries
+ * @returns {Promise<Record<string, LayerContent>>}
+ */
+export async function fetchMapContent(mapTitle, entries) {
+	/** @type {Record<string, LayerContent>} */
+	const result = {};
+	if (!mapTitle) return result;
 
-	if (/\/(FeatureServer|MapServer)\/\d+$/i.test(base)) {
-		return base;
-	}
+	await Promise.all(
+		entries.map(async (entry) => {
+			const row = await matchCmsRow(mapTitle, entry.title);
+			if (row) result[entry.id] = contentFromRow(row);
+		})
+	);
 
-	const sublayerId = layer.layerId ?? layer.sourceJSON?.id;
-
-	if (/\/(FeatureServer|MapServer)$/i.test(base) && sublayerId != null) {
-		return `${base}/${sublayerId}`;
-	}
-
-	return base;
-}
-
-/** @param {string | null | undefined} url */
-function getServiceRoot(url) {
-	const base = url?.replace(/\/+$/, '').replace(/\?.*$/, '');
-	if (!base) return null;
-
-	const match = base.match(/^(.*\/(?:FeatureServer|MapServer))(?:\/\d+)?$/i);
-	return match?.[1] ?? null;
-}
-
-/** @param {string} metadataUrl */
-async function fetchSublayerRest(metadataUrl) {
-	try {
-		const response = await fetch(`${metadataUrl}?f=json`);
-		if (!response.ok) return null;
-
-		const data = await response.json();
-		if (data.error) return null;
-
-		const description = data.description?.trim() || null;
-		const copyright = data.copyrightText?.trim() || null;
-
-		if (description || copyright) {
-			return { description, copyright, source: 'sublayer-rest' };
-		}
-	} catch (error) {
-		console.warn('[Layer metadata] REST fetch failed:', metadataUrl, error);
-	}
-
-	return null;
-}
-
-/** @param {string} serviceUrl @param {string} title */
-async function fetchMetadataByTitle(serviceUrl, title) {
-	const catalog = await getServiceCatalog(serviceUrl);
-	if (!catalog.length) return null;
-
-	const normalized = normalizeLayerTitle(title);
-	const match =
-		catalog.find((entry) => normalizeLayerTitle(entry.name) === normalized) ??
-		catalog.find((entry) => titlesMatchLoosely(normalized, normalizeLayerTitle(entry.name)));
-
-	if (!match) return null;
-
-	return fetchSublayerRest(`${serviceUrl}/${match.id}`);
-}
-
-/** @param {string} serviceUrl */
-async function getServiceCatalog(serviceUrl) {
-	if (serviceCatalogCache.has(serviceUrl)) {
-		return serviceCatalogCache.get(serviceUrl);
-	}
-
-	const request = (async () => {
-		try {
-			const response = await fetch(`${serviceUrl}?f=json`);
-			if (!response.ok) return [];
-
-			const data = await response.json();
-			if (data.error || !Array.isArray(data.layers)) return [];
-
-			return data.layers.map((/** @type {{ id: number, name: string }} */ layer) => ({
-				id: layer.id,
-				name: layer.name
-			}));
-		} catch (error) {
-			console.warn('[Layer metadata] Service catalog fetch failed:', serviceUrl, error);
-			return [];
-		}
-	})();
-
-	serviceCatalogCache.set(serviceUrl, request);
-	return request;
-}
-
-/** @param {string} title */
-function normalizeLayerTitle(title) {
-	return title
-		.toLowerCase()
-		.replace(/[^\w\s]/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim();
-}
-
-/** @param {string} a @param {string} b */
-function titlesMatchLoosely(a, b) {
-	if (a.includes(b) || b.includes(a)) return true;
-
-	const stripYear = (/** @type {string} */ value) => value.replace(/\bfy?\s*\d{4}\b/g, '').trim();
-	const aCore = stripYear(a);
-	const bCore = stripYear(b);
-
-	return aCore.length > 8 && bCore.length > 8 && (aCore.includes(bCore) || bCore.includes(aCore));
-}
-
-/** @param {import('@arcgis/core/layers/Layer').default} layer */
-function isSharedFeatureServiceLayer(layer) {
-	const url = layer.url ?? layer.portalItem?.url ?? '';
-	return /\/(FeatureServer|MapServer)(?:\/\d+)?$/i.test(url);
+	return result;
 }
 
 export function clearSublayerMetadataCache() {
-	cache.clear();
-	serviceCatalogCache.clear();
 	visualFieldCache.clear();
+	clearCmsCache();
 }

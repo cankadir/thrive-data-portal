@@ -1,61 +1,92 @@
 <script>
 	import { slide } from 'svelte/transition';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { mapLayers, mapLegend, mapLoading, setMapLayerVisibility } from '$lib/mapStore';
-	import { fetchLayerMetadata, fetchLayerVisualFieldAlias } from '$lib/map/fetchSublayerMetadata';
-	import mapPin from '$lib/assets/icons/icon/map-pin.png';
+	import { get } from 'svelte/store';
+	import { mapLayers, mapLegend, mapLoading, mapPopup, setMapLayerVisibility } from '$lib/mapStore';
+	import { fetchMapContent, fetchLayerVisualFieldAlias } from '$lib/map/fetchSublayerMetadata';
+	import LayerChart from '$lib/components/LayerChart.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
+	import accordionOpen from '$lib/assets/icons/accordion-open.svg';
+	import arrowRight from '$lib/assets/icons/arrow-right.svg';
 
 	let {
+		mapTitle = null,
 		sectorName = 'Sector',
-		sectorColor = '#588c02',
-		description = 'Rorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus.'
+		sectorColor = '#93a221',
+		sectorIcon = '',
+		sectorButton = '#bec77a',
+		sectorTint = '#d0d88d',
+		question = '',
+		miniTitle = '',
+		description = 'Rorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus.',
+		participate = null
 	} = $props();
+
+	let introCollapsed = $state(false);
 
 	let layerMetadata = $state({});
 	let layerAlias = $state({});
-	let loadingMeta = $state({});
-	let layers = $state([]);
-	let legend = $state([]);
-	let isLoading = $state(true);
+	// Plain Set (not $state) so reading it inside the mapLayers effect doesn't
+	// create a reactive dependency — otherwise setting state triggers the
+	// effect again and it loops forever.
+	const aliasInFlight = new Set();
+	const layers = $derived($mapLayers);
+	const legend = $derived($mapLegend);
+	const isLoading = $derived($mapLoading);
 	let openGroups = new SvelteSet();
+	// Plain flag (not $state) so it isn't a reactive dependency of the effect.
+	let autoOpenedFirstGroup = false;
 
-	async function loadLayerInfo(layer) {
-		if (!layer.visible || loadingMeta[layer.id]) return;
+	/** CMS content (title/description/links) for every layer and group, one query per map. */
+	async function loadContent(title, list) {
+		const content = await fetchMapContent(title, list);
+		layerMetadata = { ...layerMetadata, ...content };
+	}
 
-		loadingMeta[layer.id] = true;
-
-		const [meta, alias] = await Promise.all([
-			fetchLayerMetadata(layer.id, { layerUrl: layer.url }),
-			fetchLayerVisualFieldAlias(layer.id, { layerUrl: layer.url })
-		]);
-
-		layerMetadata[layer.id] = meta;
-		if (alias) layerAlias[layer.id] = alias;
-		loadingMeta[layer.id] = false;
+	/** Legend heading: the alias of the field a visible layer is symbolized by. */
+	async function loadAlias(layer) {
+		if (aliasInFlight.has(layer.id)) return;
+		aliasInFlight.add(layer.id);
+		try {
+			const alias = await fetchLayerVisualFieldAlias(layer.id, { layerUrl: layer.url });
+			if (alias) layerAlias[layer.id] = alias;
+		} finally {
+			aliasInFlight.delete(layer.id);
+		}
 	}
 
 	$effect(() => {
-		const u1 = mapLayers.subscribe((v) => {
-			layers = v;
-			for (const l of v) {
-				if (l.visible && l.depth > 0) {
-					loadLayerInfo(l);
-				}
+		const list = layers;
+
+		if (mapTitle && list.length > 0) {
+			loadContent(mapTitle, list);
+		}
+
+		for (const l of list) {
+			if (l.visible && l.depth > 0) {
+				loadAlias(l);
 			}
-		});
-		const u2 = mapLegend.subscribe((v) => (legend = v));
-		const u3 = mapLoading.subscribe((v) => (isLoading = v));
-		return () => {
-			u1();
-			u2();
-			u3();
-		};
+		}
+
+		// Open the first accordion once the groups are available.
+		if (!autoOpenedFirstGroup) {
+			const first = buildRows(list).find((row) => row.type === 'group');
+			if (first) {
+				autoOpenedFirstGroup = true;
+				openGroups.add(first.group.id);
+			}
+		}
 	});
 
-	const groups = $derived(buildGroups(layers));
+	const rows = $derived(buildRows(layers));
 
-	function buildGroups(lyrs) {
-		const groups = [];
+	/**
+	 * Ordered sidebar rows: a depth-0 layer with children becomes a group; a
+	 * depth-0 layer without children (the map can mix groups and lone layers)
+	 * becomes a loose top-level entry. Order matches the map.
+	 */
+	function buildRows(lyrs) {
+		const result = [];
 
 		for (let i = 0; i < lyrs.length; i++) {
 			const layer = lyrs[i];
@@ -68,134 +99,210 @@
 				j++;
 			}
 
-			if (children.length > 0) {
-				groups.push({ group: layer, children });
-			}
+			result.push(
+				children.length > 0 ? { type: 'group', group: layer, children } : { type: 'layer', layer }
+			);
 		}
 
-		return groups;
+		return result;
+	}
+
+	/** CMS title wins; fall back to the live map title when nothing matches. */
+	function titleOf(entry) {
+		return layerMetadata[entry.id]?.title ?? entry.title;
 	}
 
 	function isCrossSector(title) {
 		return /cross.?sector/i.test(title);
 	}
 
-	function groupColor(title) {
-		return sectorColor;
-	}
-
-	function groupBg(id, title) {
-		if (!openGroups.has(id)) return 'transparent';
-		const c = groupColor(title);
-		if (isCrossSector(title)) return '#f68a46';
-		const num = parseInt(c.replace('#', ''), 16);
-		const r = Math.min(255, ((num >> 16) & 0xff) + Math.round(255 * 0.8));
-		const g = Math.min(255, ((num >> 8) & 0xff) + Math.round(255 * 0.8));
-		const b = Math.min(255, (num & 0xff) + Math.round(255 * 0.8));
-		return `rgb(${r}, ${g}, ${b})`;
-	}
-
-	function toggleGroup(id) {
-		if (openGroups.has(id)) {
-			openGroups.delete(id);
+	function toggleGroup(group) {
+		if (openGroups.has(group.id)) {
+			openGroups.delete(group.id);
 		} else {
-			openGroups.add(id);
+			openGroups.add(group.id);
 		}
 	}
 
-	async function toggleLayer(layerId, visible, layerUrl) {
+	function toggleLayer(layerId, visible) {
 		setMapLayerVisibility(layerId, visible);
-		layers = layers.map((l) => (l.id === layerId ? { ...l, visible } : l));
+		mapLayers.update((list) => list.map((l) => (l.id === layerId ? { ...l, visible } : l)));
 
-		if (visible) {
-			const layer = layers.find((l) => l.id === layerId);
-			if (layer) loadLayerInfo(layer);
+		// Turning a layer off should also dismiss its open popup.
+		if (!visible) {
+			const popup = get(mapPopup);
+			if (popup?.feature?.layer?.id === layerId) mapPopup.set(null);
 		}
 	}
 
 	function legendFor(layerId) {
 		return legend.find((entry) => entry.layerId === layerId);
 	}
+
+	// A simple renderer has one symbol for the whole layer, so its legend item
+	// carries no category label — fall back to the layer's (CMS) title.
+	function legendLabel(layer, item) {
+		if (item.label) return item.label;
+		return legendFor(layer.id)?.simple ? titleOf(layer) : '';
+	}
 </script>
 
-<aside class="sidebar" style="--sector-color: {sectorColor}">
+<aside class="sidebar" style:--sector-button={sectorButton} style:--sector-tint={sectorTint}>
 	<header class="sidebar-header" style:background-color={sectorColor}>
-		<h2 class="sidebar-title">
-			<img src={mapPin} alt="" class="title-icon" style="filter:invert(1);" />
-			{sectorName} Sector Map
-		</h2>
-		<p class="sidebar-desc">{description}</p>
+		<div class="header-row">
+			{#if sectorIcon}
+				<img class="sector-icon" src={sectorIcon} alt="" />
+			{/if}
+			<h2 class="sidebar-title">{sectorName}</h2>
+			<button
+				class="header-toggle"
+				onclick={() => (introCollapsed = !introCollapsed)}
+				aria-expanded={!introCollapsed}
+				aria-label={introCollapsed ? 'Show sector introduction' : 'Hide sector introduction'}
+			>
+				<img class="toggle-icon" class:open={!introCollapsed} src={accordionOpen} alt="" />
+			</button>
+		</div>
+
+		{#if !introCollapsed}
+			<div class="header-body">
+				{#if question}
+					<p class="sidebar-question">{question}</p>
+				{/if}
+				<p class="sidebar-desc">
+					{#if miniTitle}<strong class="mini-title">{miniTitle}:</strong>{' '}{/if}{description}
+				</p>
+			</div>
+		{/if}
 	</header>
 
 	<div class="sidebar-body">
 		{#if isLoading}
-			<p class="empty">Loading map layers…</p>
-		{:else if groups.length === 0}
-			<p class="empty">No layer groups available for this map.</p>
+			<div class="empty"><Spinner label="Loading map layers" /></div>
+		{:else if rows.length === 0}
+			<p class="empty">No layers available for this map.</p>
 		{:else}
-			{#each groups as { group, children } (group.id)}
-				<div class="group">
-					<button
-						class="group-header"
-						style="background-color: {groupBg(group.id, group.title)};"
-						onclick={() => toggleGroup(group.id)}
-					>
-						<span class="group-title">{group.title}</span>
-						<span class="toggle-icon">{openGroups.has(group.id) ? '−' : '+'}</span>
-					</button>
+			{#each rows as row (row.type === 'group' ? row.group.id : row.layer.id)}
+				{#if row.type === 'group'}
+					<div class="group">
+						<button
+							class="group-header"
+							class:open={openGroups.has(row.group.id)}
+							class:cross={isCrossSector(titleOf(row.group))}
+							onclick={() => toggleGroup(row.group)}
+						>
+							<span class="group-title">{titleOf(row.group)}</span>
+							<img
+								class="toggle-icon"
+								class:open={openGroups.has(row.group.id)}
+								src={accordionOpen}
+								alt=""
+							/>
+						</button>
 
-					{#if openGroups.has(group.id)}
-						<div class="layer-list" transition:slide={{ duration: 200 }}>
-							{#each children as layer (layer.id)}
-								<div class="layer-item">
-									<button
-										class="layer-toggle"
-										onclick={() => toggleLayer(layer.id, !layer.visible, layer.url)}
-									>
-										<span class="radio" class:active={layer.visible}>
-											{#if layer.visible}
-												<span class="radio-dot"></span>
-											{/if}
-										</span>
-										<span class="layer-name">{layer.title}</span>
-									</button>
-
-									{#if layer.visible}
-										<div class="layer-detail" transition:slide={{ duration: 150 }}>
-											{#if loadingMeta[layer.id]}
-												<p class="meta-loading">Loading…</p>
-											{:else if layerMetadata[layer.id]?.description}
-												<p class="layer-description">{layerMetadata[layer.id].description}</p>
-											{/if}
-
-											{#if (legendFor(layer.id)?.items ?? []).length > 1}
-												<p class="legend-heading">{layerAlias[layer.id] ?? 'Legend'}</p>
-												<ul class="legend-list">
-													{#each legendFor(layer.id).items as item (item.label || item.type || i)}
-														<li class="legend-item">
-															{#if item.previewHtml}
-																<span class="legend-symbol">{@html item.previewHtml}</span>
-															{/if}
-															<span>{item.label}</span>
-														</li>
-													{/each}
-												</ul>
-											{/if}
-
-											{#if layerMetadata[layer.id]?.copyright}
-												<p class="layer-copyright">{layerMetadata[layer.id].copyright}</p>
-											{/if}
-										</div>
-									{/if}
+						{#if openGroups.has(row.group.id)}
+							{#if layerMetadata[row.group.id]?.description}
+								<div class="group-detail">
+									<p class="group-description">{layerMetadata[row.group.id].description}</p>
 								</div>
-							{/each}
-						</div>
-					{/if}
-				</div>
+							{/if}
+							<div class="layer-list" transition:slide={{ duration: 200 }}>
+								{#each row.children as layer (layer.id)}
+									{@render layerItem(layer)}
+								{/each}
+							</div>
+						{/if}
+					</div>
+				{:else}
+					<div class="layer-list">{@render layerItem(row.layer)}</div>
+				{/if}
 			{/each}
 		{/if}
 	</div>
+
+	{#if participate}
+		<a class="sidebar-footer" href={participate.url} target="_blank" rel="noopener noreferrer">
+			<p class="related-text">Participate: {participate.label}</p>
+			<img class="related-arrow" src={arrowRight} alt="" aria-hidden="true" />
+		</a>
+	{/if}
 </aside>
+
+{#snippet layerItem(layer)}
+	<div class="layer-item">
+		<button class="layer-toggle" onclick={() => toggleLayer(layer.id, !layer.visible)}>
+			<span class="radio" class:active={layer.visible}>
+				{#if layer.visible}
+					<span class="radio-dot"></span>
+				{/if}
+			</span>
+			<span class="layer-name" class:active={layer.visible}>{titleOf(layer)}</span>
+		</button>
+
+		{#if layer.visible}
+			{@const meta = layerMetadata[layer.id]}
+			<div class="layer-detail" transition:slide={{ duration: 150 }}>
+				{#if (legendFor(layer.id)?.items ?? []).length > 0}
+					{#if layerAlias[layer.id]}
+						<p class="legend-heading">{layerAlias[layer.id]}</p>
+					{/if}
+					<ul class="legend-list">
+						{#each legendFor(layer.id).items as item, i (i)}
+							{@const label = legendLabel(layer, item)}
+							<li class="legend-item">
+								<span class="legend-symbol {item.kind ?? 'square'}">
+									{#if item.previewHtml}{@html item.previewHtml}{/if}
+								</span>
+								{#if label}<span>{label}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+
+				{#if meta?.description}
+					<p class="layer-description">{meta.description}</p>
+				{/if}
+				{#if meta?.source}
+					<p class="layer-source">
+						Source:
+						{#if meta.source.url}
+							<a href={meta.source.url} target="_blank" rel="noopener noreferrer"
+								>{meta.source.text}</a
+							>
+						{:else}
+							{meta.source.text}
+						{/if}
+					</p>
+				{/if}
+			</div>
+		{/if}
+
+		{#if layer.visible && layer.chartCount > 0}
+			<div class="layer-charts">
+				{#each Array.from({ length: layer.chartCount }, (_, i) => i) as index (index)}
+					<LayerChart layerId={layer.id} chartIndex={index} />
+				{/each}
+			</div>
+		{/if}
+
+		{#if layer.visible && layerMetadata[layer.id]?.interHub}
+			{@const interHub = layerMetadata[layer.id].interHub}
+			<div class="related-resource">
+				<p class="related-text">
+					Related Resource:
+					{#if interHub.url}
+						<a class="related-link" href={interHub.url} target="_blank" rel="noopener noreferrer"
+							>{interHub.name}</a
+						>
+					{:else}
+						{interHub.name}
+					{/if}
+				</p>
+				<img class="related-arrow" src={arrowRight} alt="" aria-hidden="true" />
+			</div>
+		{/if}
+	</div>
+{/snippet}
 
 <style>
 	.sidebar {
@@ -203,42 +310,78 @@
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		background: #faf9f9;
-		border-right: 1px solid #ddd;
-		width: 508px;
+		background: #fff;
+		border-right: 1px solid #000;
+		width: var(--panel-width, 31.75rem);
 		flex-shrink: 0;
 	}
 
 	.sidebar-header {
-		padding: 1rem;
-		border-bottom: 1px solid #ddd;
-		color: #fff;
+		padding: 0.5625rem 0.75rem 1rem;
+		color: #000;
 	}
 
-	.sidebar-header .sidebar-desc {
-		color: rgba(255, 255, 255, 0.85);
+	.header-row {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+	}
+
+	.sector-icon {
+		width: 3rem;
+		height: 3rem;
+		flex-shrink: 0;
+		object-fit: contain;
 	}
 
 	.sidebar-title {
-		margin: 0 0 0.5rem;
-		font-size: 1.25rem;
-		font-weight: 900;
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		font-size: 1.875rem;
+		font-weight: 700;
+		line-height: 2.25rem;
 	}
 
-	.title-icon {
-		width: 24px;
-		height: 24px;
+	.header-toggle {
 		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		padding: 0;
+		border: none;
+		background: none;
+		cursor: pointer;
+	}
+
+	.header-toggle .toggle-icon {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+
+	.header-body {
+		margin-top: 0.625rem;
+	}
+
+	.sidebar-question {
+		margin: 0 0 0.75rem;
+		font-size: 1.5rem;
+		font-weight: 700;
+		line-height: 1.625rem;
 	}
 
 	.sidebar-desc {
 		margin: 0;
-		font-size: 0.9rem;
-		color: #555;
-		line-height: 1.5;
+		font-size: 1.25rem;
+		font-weight: 400;
+		line-height: 1.625rem;
+		color: #000;
+	}
+
+	.mini-title {
+		font-weight: 700;
 	}
 
 	.sidebar-body {
@@ -252,41 +395,116 @@
 		font-style: italic;
 	}
 
-	.group {
-	}
-
 	.group-header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		width: 100%;
-		height: 50px;
-		padding: 6px 16px;
+		min-height: 3.25rem;
+		padding: 0.5rem 1rem;
+		background: #fff;
 		border: 1px solid #000;
 		border-bottom: none;
+		border-right: none;
 		font: inherit;
 		cursor: pointer;
 	}
 
+	.group-header.open {
+		background: #d6d6ce;
+	}
+
+	.group-header.open.cross {
+		background: #f68a46;
+	}
+
+	.group-header:hover {
+		background: var(--sector-tint);
+	}
+
 	.group-title {
-		font-family: 'Source Sans 3', sans-serif;
-		font-weight: 900;
-		font-size: 20px;
+		font-family: 'Montserrat', sans-serif;
+		font-weight: 700;
+		font-size: 1.375rem;
 		color: #080808;
 		line-height: 1.27;
+		/* The parent <button> defaults to `text-align: center`; left-align so a
+		   wrapped title's lines line up with the panel edge. */
+		text-align: left;
 	}
 
 	.toggle-icon {
-		font-size: 24px;
-		font-weight: 300;
-		line-height: 1;
-		color: #080808;
-		width: 20px;
-		height: 20px;
+		width: 1.3125rem;
+		height: 1.3125rem;
+		flex-shrink: 0;
+		display: block;
+		transition: transform var(--anim-duration) var(--anim-ease);
+	}
+
+	/* The `+` becomes an `×` when opened. */
+	.toggle-icon.open {
+		transform: rotate(45deg);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.toggle-icon {
+			transition: none;
+		}
+	}
+
+	.group-detail {
+		padding: 0.75rem 1rem;
+	}
+
+	.group-description {
+		margin: 0.3rem 0 0;
+		font-size: 1.125rem;
+		line-height: 1.4;
+		color: #000;
+	}
+
+	/* Purple link banner (inter-hub "Related Resource" + the sidebar "Participate" footer). */
+	.related-resource,
+	.sidebar-footer {
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		justify-content: space-between;
+		gap: 1rem;
+		min-height: 3.1875rem;
+		padding: 0.5rem 1rem;
+		background: #81749a;
+		color: #fff;
+		font-size: 1.125rem;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+
+	/* Break out of the `.layer-item` horizontal padding to sit full-bleed. */
+	.related-resource {
+		margin: 0 -1rem;
+	}
+
+	.sidebar-footer {
 		flex-shrink: 0;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.related-text {
+		margin: 0;
+	}
+
+	.related-link {
+		color: #fff;
+		text-decoration: underline;
+	}
+
+	.related-arrow {
+		flex-shrink: 0;
+		width: 1.5rem;
+		height: auto;
+		/* The icon ships black; recolour it white for the banner. */
+		filter: brightness(0) invert(1);
 	}
 
 	.layer-list {
@@ -295,16 +513,16 @@
 	}
 
 	.layer-item {
-		padding: 0 16px;
-		border-top: 1px solid #ccc;
+		padding: 0 1rem;
+		border-top: 1px solid #c4c4c4;
 	}
 
 	.layer-toggle {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 0.5rem;
 		width: 100%;
-		padding: 8px 0;
+		padding: 0.5rem 0;
 		border: none;
 		background: none;
 		font: inherit;
@@ -318,56 +536,79 @@
 
 	.radio {
 		flex-shrink: 0;
-		width: 18px;
-		height: 18px;
+		width: 1.35rem;
+		height: 1.35rem;
 		border-radius: 50%;
 		border: 1px solid #000;
-		background: transparent;
+		background: #fff;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 	}
 
 	.radio-dot {
-		width: 10px;
-		height: 10px;
+		width: 0.75rem;
+		height: 0.75rem;
 		border-radius: 50%;
 		background: #c7c7c7;
 	}
 
+	.radio.active {
+		background: var(--sector-button);
+	}
+
+	.radio.active .radio-dot {
+		background: #000;
+	}
+
+	.layer-toggle:hover .radio:not(.active) {
+		background: var(--sector-tint);
+	}
+
 	.layer-name {
-		font-family: 'Source Sans 3', sans-serif;
+		font-family: 'Montserrat', sans-serif;
 		font-weight: 300;
-		font-size: 20px;
+		font-size: 1.25rem;
 		color: #000;
 		line-height: 1.2;
+	}
+
+	.layer-name.active {
+		font-weight: 600;
 	}
 
 	.layer-detail {
 		padding: 0 0 0.5rem 2rem;
 	}
 
-	.meta-loading {
-		margin: 0 0 0.25rem;
-		font-size: 0.8rem;
-		color: #999;
-		font-style: italic;
+	.layer-charts {
+		padding: 0.25rem 0 0.75rem;
 	}
 
 	.layer-description {
 		margin: 0 0 0.4rem;
-		font-size: 0.82rem;
-		color: #555;
-		line-height: 1.5;
+		font-size: 1rem;
+		color: #000;
+		line-height: 1.35;
+	}
+
+	.layer-source {
+		margin: 0 0 0.4rem;
+		font-size: 0.75rem;
+		line-height: 1.35;
+		color: #545454;
+	}
+
+	.layer-source a {
+		color: inherit;
+		overflow-wrap: anywhere;
 	}
 
 	.legend-heading {
 		margin: 0.25rem 0 0.15rem;
-		font-size: 0.75rem;
-		font-weight: 700;
+		font-size: 1rem;
+		font-weight: 400;
 		color: #666;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 	}
 
 	.legend-list {
@@ -377,25 +618,62 @@
 	}
 
 	.legend-item {
-		display: flex;
+		display: grid;
+		grid-template-columns: 3.6rem minmax(0, 1fr);
 		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.82rem;
+		column-gap: 0.5rem;
+		font-size: 1rem;
 		color: #444;
 		padding: 0.12rem 0;
 	}
 
-	.legend-symbol :global(svg),
-	.legend-symbol :global(img) {
-		max-width: 16px;
-		max-height: 16px;
-		display: block;
+	/* Every legend row gets the same swatch cell, so labels stay aligned
+	   whether the symbol is a marker, a fill or a wide line sample. */
+	.legend-symbol {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		height: 1.25rem;
 	}
 
-	.layer-copyright {
-		margin: 0;
-		font-size: 0.72rem;
-		color: #888;
-		font-style: italic;
+	/* Esri wraps 2D previews in a div; it has to fill the cell for the
+	   percentage sizes below to resolve. */
+	.legend-symbol.line > :global(div),
+	.legend-symbol.square > :global(div) {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.legend-symbol :global(svg),
+	.legend-symbol :global(img) {
+		display: block;
+		max-width: 100%;
+		max-height: 100%;
+	}
+
+	/* Line previews are wide strips (e.g. 50×2): fit the cell width and let the
+	   height follow, which keeps the authored stroke/dash weight. */
+	.legend-symbol.line :global(svg),
+	.legend-symbol.line :global(img) {
+		width: 100%;
+		height: auto;
+	}
+
+	/* Markers, fills and CIM symbols are square swatches: fit the cell height. */
+	.legend-symbol.square :global(svg),
+	.legend-symbol.square :global(img) {
+		height: 100%;
+		width: auto;
+	}
+
+	/* Color/relationship/pie ramps are wide blocks with their own aspect. */
+	.legend-symbol.ramp :global(svg),
+	.legend-symbol.ramp :global(img) {
+		width: auto;
+		height: 1.2rem;
+		max-width: 100%;
 	}
 </style>

@@ -1,7 +1,4 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": [
-    "opencode-docs/AGENTS.md",
-    "opencode-docs/figma-variables.md"
-  ]
+  "instructions": ["opencode-docs/AGENTS.md"]
 }
