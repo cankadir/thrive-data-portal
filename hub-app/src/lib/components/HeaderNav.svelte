@@ -1,6 +1,9 @@
 <script>
 	import { page } from '$app/state';
-	import thriveLogo from '$lib/assets/thrive-logo.svg';
+	import { resolve } from '$app/paths';
+	import logoGrey from '$lib/assets/logo-grey.svg';
+	import headerDivider from '$lib/assets/landing/header-divider.svg';
+	import ThriveLogoColorWhite from '$lib/components/ThriveLogoColorWhite.svelte';
 	import { maps } from '$lib/store';
 	import { sectorById } from '$lib/sectors';
 
@@ -22,29 +25,33 @@
 	const defaultSectorId = sectors[0].id;
 	const activeSector = $derived(sectors.find((sector) => sector.id === sectorId) ?? null);
 	const sectorColor = $derived(activeSector?.color ?? 'transparent');
-	const toggleLabel = $derived(isLanding ? 'Sector Maps' : (activeSector ?? sectors[0]).title);
+	const toggleLabel = $derived(activeSector?.title ?? 'Sector Maps');
 </script>
 
-<nav class="nav">
-	<div class="nav-logo" class:on-map={usesPanelLayout}>
-		<a href="/" target="_blank" rel="noopener noreferrer" class="logo-link">
-			<img src={thriveLogo} alt="Thrive" class="logo" />
+<nav class="nav" class:landing={isLanding}>
+	<div class="nav-logo" class:on-map={usesPanelLayout} class:landing-logo={isLanding}>
+		<a href={resolve('/')} target="_blank" rel="noopener noreferrer" class="logo-link">
+			{#if isLanding}
+				<ThriveLogoColorWhite variant="header" />
+			{:else}
+				<img class="logo" src={logoGrey} alt="Thrive" />
+			{/if}
 		</a>
+
+		<span class="logo-divider"><img src={headerDivider} alt="" /></span>
+		<span class="resource-hub">
+			<span class="resource-hub-title">The Resource Hub [beta]</span>
+			<span class="resource-hub-tagline">Better community decisions start with better data.</span>
+		</span>
 	</div>
 
 	<div class="nav-menu">
 		<div class="nav-items">
-			<a
-				class="nav-item nav-activity"
-				class:active={page.route.id === '/regional-activity'}
-				href="/regional-activity">Regional Activity Map</a
-			>
-
 			<div class="nav-item nav-sector">
 				<a
 					class="sector-toggle"
-					href="/maps/{sectorId ?? defaultSectorId}"
-					style="background-color: {sectorColor}"
+					href={resolve('/maps/[id]', { id: sectorId ?? defaultSectorId })}
+					style:background-color={isLanding ? 'transparent' : sectorColor}
 				>
 					{toggleLabel}
 				</a>
@@ -54,39 +61,33 @@
 					{#each sectors as sector (sector.id)}
 						<a
 							class="dropdown-item"
-							href="/maps/{sector.id}"
-							style="background-color: {sector.color}"
+							href={resolve('/maps/[id]', { id: sector.id })}
+							style="background-color: {sector.navColor ?? sector.color}"
 						>
-							{sector.title}
+							{isLanding ? sector.label.replace(/^The /, '') : sector.title}
 						</a>
 					{/each}
 				</div>
 			</div>
 
 			<a
+				class="nav-item nav-activity"
+				class:active={page.route.id === '/regional-activity'}
+				href={resolve('/regional-activity')}>Regional Activity Map</a
+			>
+
+			<a
 				class="nav-item nav-resources"
 				class:active={page.route.id === '/resources'}
-				href="/resources">Resource Library</a
+				href={resolve('/resources')}>Resource Library</a
 			>
 
-			<a class="nav-item nav-data" href="/data-access" onclick={(e) => e.preventDefault()}
-				>Data Access</a
+			<a
+				class="nav-item nav-data"
+				class:active={page.route.id === '/data-access'}
+				href={resolve('/data-access')}>Data Access</a
 			>
 		</div>
-
-		<!-- Home button to Thrive -->
-		{#if !isLanding}
-			<div class="nav-home">
-				<a href="https://www.thriveregionalpartnership.org" class="home-link" aria-label="Home">
-					<svg viewBox="0 0 39 39" width="38" height="38" fill="none" aria-hidden="true">
-						<path
-							d="M19.5 1.29167C29.5383 1.29167 37.7083 9.46167 37.7083 19.5C37.7083 29.5383 29.5383 37.7083 19.5 37.7083C9.46167 37.7083 1.29167 29.5383 1.29167 19.5C1.29167 9.46167 9.46167 1.29167 19.5 1.29167ZM19.5 0.5C9.01042 0.5 0.5 9.01042 0.5 19.5C0.5 29.9896 9.01042 38.5 19.5 38.5C29.9896 38.5 38.5 29.9896 38.5 19.5C38.5 9.01042 29.9896 0.5 19.5 0.5ZM28.07 29.5467H23.3675C22.845 29.5467 22.4175 29.1192 22.4096 28.6046L22.3225 22.2317H17.4142V28.5888C17.4142 29.1192 16.9867 29.5467 16.4563 29.5467H11.3579C10.8275 29.5467 10.4 29.1192 10.4 28.5888V17.7429H9.39459C8.99875 17.7429 8.63458 17.4896 8.5 17.1254C8.3575 16.7533 8.46833 16.3258 8.76916 16.0646L19.1083 7C19.4646 6.69125 20.0029 6.68333 20.3671 7L30.9042 16.0646C31.205 16.3258 31.3158 16.7533 31.1812 17.1254C31.0467 17.4975 30.6825 17.7508 30.2787 17.7508H29.0279V28.5967C29.0279 29.1271 28.6004 29.5546 28.07 29.5546V29.5467ZM17.0183 21.44H22.7104C22.9242 21.44 23.1062 21.6142 23.1062 21.8279L23.2013 28.5888C23.2013 28.6758 23.2804 28.755 23.3675 28.755H28.07C28.165 28.755 28.2363 28.6838 28.2363 28.5888V17.3471C28.2363 17.1254 28.4104 16.9513 28.6321 16.9513H30.2787C30.35 16.9513 30.4133 16.9038 30.4371 16.8404C30.4608 16.7771 30.4371 16.6979 30.3896 16.6583L19.8525 7.59375C19.7892 7.53833 19.6942 7.53833 19.6308 7.59375L9.29167 16.6583C9.23625 16.7058 9.22042 16.7771 9.24417 16.8404C9.26792 16.9038 9.33125 16.9513 9.4025 16.9513H10.8038C11.0254 16.9513 11.1996 17.1254 11.1996 17.3471V28.5888C11.1996 28.6838 11.2708 28.755 11.3658 28.755H16.4642C16.5592 28.755 16.6304 28.6838 16.6304 28.5888V21.8358C16.6304 21.6142 16.8046 21.44 17.0263 21.44H17.0183Z"
-							fill="#000"
-						/>
-					</svg>
-				</a>
-			</div>
-		{/if}
 	</div>
 </nav>
 
@@ -96,7 +97,8 @@
 		align-items: stretch;
 		height: 3.75rem;
 		background: #ecece8;
-		border: 1px solid #000;
+		border: none;
+		border-bottom: 1px solid #c1c1c1;
 	}
 
 	.nav-logo {
@@ -104,7 +106,8 @@
 		min-width: 15.625rem;
 		display: flex;
 		align-items: center;
-		padding: 0 1rem;
+		gap: 0.75rem;
+		padding: 0 1.25rem;
 	}
 
 	/* On map pages the logo column matches the side panel width.
@@ -116,12 +119,13 @@
 
 	.logo-link {
 		display: flex;
+		flex-shrink: 0;
 		align-items: center;
 	}
 
-	.logo {
-		height: 2.5rem;
-		width: auto;
+	.logo-link > img.logo {
+		width: 8.9375rem;
+		height: auto;
 	}
 
 	.nav-menu {
@@ -153,7 +157,7 @@
 		justify-content: center;
 		text-decoration: none;
 		font-family: 'Montserrat', sans-serif;
-		font-weight: 600;
+		font-weight: 500;
 		font-size: 1.125rem;
 		color: #000;
 		text-align: center;
@@ -165,19 +169,30 @@
 		transition: background 0.15s;
 	}
 
+	.nav-activity {
+		flex: 0 0 15rem;
+		width: 15rem;
+	}
+
+	.nav-sector {
+		flex: 0 0 14rem;
+		width: 14rem;
+	}
+
 	/* Per-item colours. */
 	.nav-activity {
-		--nav-hover: #ffdc7c;
+		--nav-hover: #ffd051;
 		--nav-active: #ffc425;
 	}
 
 	.nav-resources {
-		--nav-hover: #66bccb;
-		--nav-active: #33a5b9;
+		--nav-hover: #f69785;
+		--nav-active: #f3745c;
 	}
 
 	.nav-data {
-		--nav-hover: #a197b3;
+		--nav-hover: #81749a;
+		--nav-active: #a197b3;
 	}
 
 	.nav-item:not(.nav-sector):hover {
@@ -186,6 +201,7 @@
 
 	.nav-item.active {
 		background: var(--nav-active);
+		font-weight: 700;
 	}
 
 	.nav-sector {
@@ -207,24 +223,27 @@
 		filter: brightness(0.96);
 	}
 
+	/* The design replaces the selector with the list, anchored at its top,
+	   so the panel is narrower than the nav slot and overlays the toggle. */
 	.sector-dropdown {
 		position: absolute;
-		top: 100%;
+		top: 0;
 		left: 0;
-		right: 0;
+		width: 14rem;
 		z-index: 50;
 		display: none;
 		flex-direction: column;
 	}
 
-	.nav-sector:hover .sector-dropdown {
+	.nav-sector:hover .sector-dropdown,
+	.nav-sector:focus-within .sector-dropdown {
 		display: flex;
 	}
 
 	.dropdown-item {
 		min-height: 3.75rem;
-		border: 1px solid #000;
-		border-top: none;
+		border: none;
+		font-weight: 700;
 		white-space: normal;
 		overflow-wrap: break-word;
 		padding: 0.375rem 0.5rem;
@@ -235,18 +254,156 @@
 		filter: brightness(1.08);
 	}
 
-	.nav-home {
+	/* Landing header: transparent, overlays the hero. */
+	.nav.landing {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 30;
+		height: 3.75rem;
+		padding: 0 0.75rem;
+		background: transparent;
+		border: none;
+	}
+
+	.nav-logo.landing-logo {
 		flex: 0 0 auto;
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
+		min-width: 0;
+		gap: 0.75rem;
 		padding: 0 1rem;
 	}
 
-	.home-link {
+	.logo-divider {
 		display: flex;
+		flex-shrink: 0;
 		align-items: center;
-		justify-content: center;
+	}
+
+	.logo-divider img {
+		display: block;
+		width: 1px;
+		height: 1.875rem;
+	}
+
+	.resource-hub {
+		display: flex;
+		flex-shrink: 0;
+		flex-direction: column;
+		color: #000;
+	}
+
+	/* The map logo column is only as wide as the sidebar panel. */
+	.nav-logo.on-map .resource-hub-tagline {
+		display: none;
+	}
+
+	.resource-hub-title {
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1.25rem;
+		white-space: nowrap;
+	}
+
+	.resource-hub-tagline {
+		font-size: 1rem;
+		font-weight: 400;
+		line-height: 1.25rem;
+		white-space: nowrap;
+		color: #656364;
+	}
+
+	.nav.landing .resource-hub {
+		color: #fff;
+	}
+
+	.nav.landing .resource-hub-tagline {
+		color: rgba(255, 255, 255, 0.72);
+	}
+
+	.nav.landing .nav-items {
+		justify-content: flex-end;
+		gap: 0.5rem;
+		padding: 0;
+	}
+
+	.nav.landing .nav-item,
+	.nav.landing .sector-toggle {
+		font-weight: 500;
+		color: #fff;
+	}
+
+	.nav.landing .nav-item {
+		flex: 0 0 auto;
+		padding: 0 0.75rem;
+	}
+
+	.nav.landing .sector-toggle {
+		padding: 0 0.5rem;
+	}
+
+	.nav.landing .nav-activity {
+		flex: 0 0 16rem;
+		width: 16rem;
+	}
+
+	.nav.landing .nav-sector {
+		flex: 0 0 15.984375rem;
+		width: 15.984375rem;
+	}
+
+	.nav.landing .nav-item:not(.nav-sector):hover,
+	.nav.landing .nav-item.active {
+		background: transparent;
+		text-decoration: underline;
+	}
+
+	.nav.landing .nav-sector:hover .sector-toggle {
+		filter: none;
+		text-decoration: underline;
+	}
+
+	@media (max-width: 900px) {
+		.nav {
+			height: auto;
+			flex-wrap: wrap;
+			padding: 0.5rem;
+		}
+
+		.nav-logo,
+		.nav-logo.on-map {
+			flex: 1 1 100%;
+			width: auto;
+			min-width: 0;
+			padding: 0 0.5rem;
+			gap: 0.5rem;
+		}
+
+		.resource-hub-tagline {
+			display: none;
+		}
+
+		.nav .nav-menu {
+			flex: 1 1 100%;
+		}
+
+		.nav .nav-items {
+			justify-content: space-between;
+			gap: 0;
+			padding: 0;
+		}
+
+		.nav .nav-item,
+		.nav .nav-activity,
+		.nav .nav-sector {
+			flex: 0 0 auto;
+			width: auto;
+		}
+
+		.nav .nav-item {
+			padding: 0.5rem 0.375rem;
+			font-size: 0.9375rem;
+		}
 	}
 
 	/* Shrink the nav labels earlier than the root font-size step. */

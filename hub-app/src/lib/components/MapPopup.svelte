@@ -4,7 +4,7 @@
 	import * as reactiveUtils from '@arcgis/core/core/reactiveUtils.js';
 	import { mapView, mapPopup } from '$lib/mapStore';
 
-	let { color = '#a9b54d' } = $props();
+	let { color = '#93a221' } = $props();
 
 	let title = $state('');
 	let shown = $state(false);

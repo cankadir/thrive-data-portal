@@ -58,5 +58,10 @@
 		width: 100%;
 		height: auto;
 		aspect-ratio: 4 / 3;
+		/* Pin the theme background. The Esri light theme ships this as
+		   `light-dark(#fff, #2b2b2b)`; the production CSS pass rewrites it to a
+		   `var(--lightningcss-…)` token that charts-components reads as a raw
+		   color and parses to #000fff, painting the chart blue in builds. */
+		--calcite-color-foreground-1: #fff;
 	}
 </style>

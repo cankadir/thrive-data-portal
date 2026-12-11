@@ -12,7 +12,7 @@
 	let {
 		mapTitle = null,
 		sectorName = 'Sector',
-		sectorColor = '#a9b54d',
+		sectorColor = '#93a221',
 		sectorIcon = '',
 		sectorButton = '#bec77a',
 		sectorTint = '#d0d88d',

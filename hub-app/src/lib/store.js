@@ -2,11 +2,11 @@ import { sectorById } from '$lib/sectors';
 
 export const maps = {
 	'natural-treasures': {
-		title: 'Natural Treasures',
+		title: 'The Natural Environment',
 		mapId: 'aba702c5420e4a36ac645f14a00ba8f1'
 	},
 	'community-prosperity': {
-		title: 'Community Prosperity',
+		title: 'Community Culture',
 		mapId: ''
 	},
 	'responsible-growth': {
@@ -14,7 +14,7 @@ export const maps = {
 		mapId: ''
 	},
 	'transportation-infrastructure': {
-		title: 'Transportation + Infrastructure',
+		title: 'The Built Environment',
 		mapId: '25c75ac490b94b85b02aa4fd2f341fbb'
 	},
 	'regional-activity': {

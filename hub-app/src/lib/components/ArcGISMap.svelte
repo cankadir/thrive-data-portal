@@ -23,7 +23,7 @@
 	import MapView from '@arcgis/core/views/MapView.js';
 	import '@arcgis/core/assets/esri/themes/light/main.css';
 
-	let { mapId, defaultExtent = null, accentColor = '#a9b54d' } = $props();
+	let { mapId, defaultExtent = null, accentColor = '#93a221' } = $props();
 
 	/** @param {import('@arcgis/core/views/MapView').default} view */
 	async function extractPanel(view) {

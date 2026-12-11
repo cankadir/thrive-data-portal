@@ -1,15 +1,15 @@
 <script>
 	import arrowIcon from '$lib/assets/icons/arrow-right.svg';
 	import datasetIcon from '$lib/assets/icons/sector/dataset.svg';
-	import allSectorsIcon from '$lib/assets/icons/sector/all-sectors.svg';
+	import allSectorsIcon from '$lib/assets/icons/sector/all-sectors-people.svg';
 	import { sectorById } from '$lib/sectors';
 
 	let { tool } = $props();
 
 	const NEUTRAL = { color: '#c0c0b9', hover: '#a5a5a5', icon: datasetIcon };
-	// Multi-sector cards ("All sectors" or 2+ tags) get one shared colour.
-	// Icon is the black Thrive mark: a multi-sector card has no single sector icon.
-	const ALL_SECTORS = { color: '#ffc425', hover: '#ffa600', icon: allSectorsIcon };
+	// "All sectors" and multi-sector cards share the people icon.
+	const ALL_SECTORS = { color: '#ffc425', hover: '#ffd051', icon: allSectorsIcon };
+	const MULTI_SECTOR = { color: '#f3745c', hover: '#f05133', icon: allSectorsIcon };
 
 	function clean(value) {
 		if (value === null || value === undefined) return '';
@@ -24,8 +24,7 @@
 		if (t.includes('natural')) return 'natural-treasures';
 		if (t.includes('community')) return 'community-prosperity';
 		if (t.includes('responsible') || t.includes('growth')) return 'responsible-growth';
-		if (t.includes('built')) return 'transportation-infrastructure';
-		if (t.includes('transport')) return 'transportation-infrastructure';
+		if (t.includes('built') || t.includes('transport')) return 'transportation-infrastructure';
 		return null;
 	}
 
@@ -41,7 +40,7 @@
 		const a = tool.attributes;
 
 		const tags = clean(a.sector_tags);
-		const sectorIds = tags
+		const ids = tags
 			? [
 					...new Set(
 						tags
@@ -51,26 +50,31 @@
 					)
 				]
 			: [];
-		const sectors = sectorIds
+		const sectors = ids
 			.filter((id) => id !== '__all')
 			.map((id) => sectorById[id])
 			.filter(Boolean);
-		const multi = sectorIds.includes('__all') || sectors.length > 1;
+		const isAll = ids.includes('__all');
+		const isMulti = sectors.length > 1;
 
-		const style = multi ? ALL_SECTORS : (sectors[0] ?? NEUTRAL);
+		const style = isAll ? ALL_SECTORS : isMulti ? MULTI_SECTOR : (sectors[0] ?? NEUTRAL);
 		const meta = [
-			{ label: 'Date', value: fmtDate(a.tool_creation_date) },
+			{ label: 'Published date', value: fmtDate(a.tool_creation_date) },
 			{ label: 'Last updated', value: fmtDate(a.EditDate) },
 			{
 				label: 'Sector',
-				value: sectors.length ? sectors.map((s) => s.label).join(' + ') : multi ? 'All sectors' : ''
+				value: sectors.length
+					? sectors.map((s) => s.label.replace(/^The /, '')).join(' + ')
+					: isAll
+						? 'All sectors'
+						: ''
 			},
-			{ label: 'Author', value: clean(a.author) }
+			{ label: 'Author/partner', value: clean(a.author) }
 		].filter((row) => row.value);
 
 		return {
-			color: style.color,
-			hover: style.hover,
+			color: style.cardColor ?? style.color,
+			hover: style.cardHover ?? style.hover,
 			icon: style.icon,
 			typeLabel: clean(a.tool_type) || 'Resource',
 			title: clean(a.title),
@@ -120,7 +124,7 @@
 		padding: 1.25rem 1.25rem 3.625rem;
 		background-color: var(--card);
 		border-radius: 1.25rem;
-		box-shadow: 8px 8px 4px rgba(0, 0, 0, 0.25);
+		box-shadow: 0.5rem 0.5rem 0.25rem rgba(0, 0, 0, 0.25);
 		color: #000;
 		text-decoration: none;
 		transition:
@@ -132,7 +136,7 @@
 	.card:hover {
 		background-color: var(--card-hover);
 		transform: translate(-2px, -2px);
-		box-shadow: 10px 10px 6px rgba(0, 0, 0, 0.25);
+		box-shadow: 0.625rem 0.625rem 0.375rem rgba(0, 0, 0, 0.25);
 	}
 
 	.card-head {
@@ -152,22 +156,30 @@
 	.card-type {
 		font-size: 1.125rem;
 		font-weight: 600;
-		line-height: 1;
+		line-height: 1.2;
 		letter-spacing: 1.26px;
 		text-transform: uppercase;
 	}
 
 	.card-title {
+		display: -webkit-box;
+		overflow: hidden;
 		margin: 0 0 0.5rem;
 		font-size: 1.5rem;
 		font-weight: 700;
-		line-height: 1.625rem;
+		line-height: 1.375rem;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
 	}
 
 	.card-desc {
+		display: -webkit-box;
+		overflow: hidden;
 		margin: 0 0 0.5rem;
 		font-size: 1rem;
 		line-height: 1.375rem;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
 	}
 
 	.card-meta {
@@ -186,6 +198,7 @@
 		bottom: 1rem;
 		width: 2rem;
 		height: 2rem;
+		background: #fff;
 		border: 1px solid #000;
 		border-radius: 0.5rem;
 	}
