@@ -19,11 +19,11 @@
 </script>
 
 {#if showMap}
-	<MapPageLayout>
+	<MapPageLayout panelWidth="33.375rem">
 		<SectorSidebar
 			mapTitle={maps['regional-activity'].cmsTitle}
 			sectorName={regionalActivity.label}
-			sectorColor={regionalActivity.color}
+			sectorColor={regionalActivity.sidebarColor ?? regionalActivity.color}
 			sectorButton={regionalActivity.button}
 			sectorTint={regionalActivity.tint}
 			question=""

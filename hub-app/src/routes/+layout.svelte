@@ -2,14 +2,14 @@
 	import favicon from '$lib/assets/favicon.png';
 	import HeaderNav from '$lib/components/HeaderNav.svelte';
 
-	let { children } = $props();
+	let { children, data } = $props();
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<HeaderNav />
+<HeaderNav isBeta={data.isSiteInBeta} />
 
 {@render children()}
 

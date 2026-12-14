@@ -1,5 +1,5 @@
 <script>
-	import arrowIcon from '$lib/assets/icons/arrow-right.svg';
+	import goArrowIcon from '$lib/assets/icons/go-to-resource.svg';
 	import datasetIcon from '$lib/assets/icons/sector/dataset.svg';
 	import allSectorsIcon from '$lib/assets/icons/sector/all-sectors-people.svg';
 	import { sectorById } from '$lib/sectors';
@@ -91,7 +91,7 @@
 
 	{#if d.url}
 		<span class="go-btn" aria-hidden="true">
-			<img class="go-arrow" src={arrowIcon} alt="" />
+			<img class="go-arrow" src={goArrowIcon} alt="" />
 		</span>
 	{/if}
 </a>
@@ -132,6 +132,7 @@
 		height: 1.875rem;
 		flex-shrink: 0;
 		object-fit: contain;
+		filter: brightness(0);
 	}
 
 	.card-type {
@@ -145,7 +146,7 @@
 	.card-title {
 		display: -webkit-box;
 		overflow: hidden;
-		margin: 0 0 0.5rem;
+		margin: 0;
 		font-size: 1.5rem;
 		font-weight: 700;
 		line-height: 1.375rem;
@@ -170,16 +171,16 @@
 	}
 
 	.meta-label {
-		font-weight: 700;
+		font-weight: 600;
 	}
 
 	.go-btn {
 		position: absolute;
 		right: 0.875rem;
 		bottom: 1rem;
-		width: 2rem;
-		height: 2rem;
-		background: #fff;
+		width: 3.125rem;
+		height: 1.9375rem;
+		background: rgba(255, 255, 255, 0.3);
 		border: 1px solid #000;
 		border-radius: 0.5rem;
 	}
@@ -188,7 +189,7 @@
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		width: 1.25rem;
+		width: 2.171875rem;
 		height: 1.25rem;
 		transform: translate(-50%, -50%) rotate(0deg);
 		transition: transform var(--anim-duration) var(--anim-ease);

@@ -11,6 +11,7 @@
 
 	let {
 		mapTitle = null,
+		sectorId = '',
 		sectorName = 'Sector',
 		sectorColor = '#93a221',
 		sectorIcon = '',
@@ -147,7 +148,13 @@
 	}
 </script>
 
-<aside class="sidebar" style:--sector-button={sectorButton} style:--sector-tint={sectorTint}>
+<aside
+	class="sidebar"
+	class:regional={Boolean(participate)}
+	data-sector={sectorId || undefined}
+	style:--sector-button={sectorButton}
+	style:--sector-tint={sectorTint}
+>
 	<header class="sidebar-header" style:background-color={sectorColor}>
 		<div class="header-row">
 			{#if sectorIcon}
@@ -169,9 +176,10 @@
 				{#if question}
 					<p class="sidebar-question">{question}</p>
 				{/if}
-				<p class="sidebar-desc">
-					{#if miniTitle}<strong class="mini-title">{miniTitle}:</strong>{' '}{/if}{description}
-				</p>
+				<div class="sidebar-desc">
+					{#if miniTitle}<strong class="mini-title">{miniTitle}:</strong
+						>{' '}{/if}{#if description}{@html description}{/if}
+				</div>
 			</div>
 		{/if}
 	</header>
@@ -332,6 +340,7 @@
 		height: 3rem;
 		flex-shrink: 0;
 		object-fit: contain;
+		filter: brightness(0);
 	}
 
 	.sidebar-title {
@@ -374,10 +383,54 @@
 
 	.sidebar-desc {
 		margin: 0;
+		font-size: 1.125rem;
+		font-weight: 700;
+		line-height: 1.4375rem;
+		color: #000;
+	}
+
+	.sidebar.regional .sidebar-desc {
 		font-size: 1.25rem;
 		font-weight: 400;
-		line-height: 1.625rem;
-		color: #000;
+		line-height: 1.75rem;
+	}
+
+	.sidebar[data-sector='built-environment'] .sidebar-header {
+		padding: 0.75rem;
+	}
+
+	.sidebar[data-sector='built-environment'] .header-row {
+		min-height: 3.5rem;
+	}
+
+	.sidebar[data-sector='built-environment'] .sector-icon {
+		width: 3.125rem;
+		height: 3.125rem;
+	}
+
+	.sidebar[data-sector='built-environment'] .sidebar-title {
+		font-size: 1.75rem;
+		line-height: 1.875rem;
+	}
+
+	.sidebar[data-sector='built-environment'] .header-body {
+		margin-top: 0.5rem;
+	}
+
+	.sidebar[data-sector='built-environment'] .sidebar-desc {
+		line-height: 1.5rem;
+	}
+
+	.sidebar-desc :global(p) {
+		margin: 0 0 0.5rem;
+	}
+
+	.sidebar-desc :global(p:last-child) {
+		margin-bottom: 0;
+	}
+
+	.sidebar-desc :global(strong) {
+		font-weight: 700;
 	}
 
 	.mini-title {
@@ -453,11 +506,11 @@
 	}
 
 	.group-detail {
-		padding: 0.75rem 1rem;
+		padding: 0.5rem 1rem;
 	}
 
 	.group-description {
-		margin: 0.3rem 0 0;
+		margin: 0;
 		font-size: 1.125rem;
 		line-height: 1.4;
 		color: #000;
@@ -536,8 +589,8 @@
 
 	.radio {
 		flex-shrink: 0;
-		width: 1.35rem;
-		height: 1.35rem;
+		width: 1.5rem;
+		height: 1.5rem;
 		border-radius: 50%;
 		border: 1px solid #000;
 		background: #fff;
@@ -619,12 +672,12 @@
 
 	.legend-item {
 		display: grid;
-		grid-template-columns: 3.6rem minmax(0, 1fr);
+		grid-template-columns: 4rem minmax(0, 1fr);
 		align-items: center;
 		column-gap: 0.5rem;
 		font-size: 1rem;
 		color: #444;
-		padding: 0.12rem 0;
+		padding: 0.15rem 0;
 	}
 
 	/* Every legend row gets the same swatch cell, so labels stay aligned

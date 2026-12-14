@@ -7,10 +7,10 @@
 	import { maps } from '$lib/store';
 	import { sectorById } from '$lib/sectors';
 
+	let { isBeta = true } = $props();
+
 	const isLanding = $derived(page.route.id === '/');
 	const isMapPage = $derived(page.route.id === '/maps/[id]');
-	// Pages whose sidebar is the shared panel: the logo column must match its width.
-	const usesPanelLayout = $derived(isMapPage || page.route.id === '/regional-activity');
 	const sectorId = $derived(isMapPage ? page.params.id : null);
 
 	const sectorOrder = [
@@ -24,12 +24,14 @@
 
 	const defaultSectorId = sectors[0].id;
 	const activeSector = $derived(sectors.find((sector) => sector.id === sectorId) ?? null);
-	const sectorColor = $derived(activeSector?.color ?? 'transparent');
+	const sectorColor = $derived(
+		activeSector ? (activeSector.navColor ?? activeSector.color) : 'transparent'
+	);
 	const toggleLabel = $derived(activeSector?.title ?? 'Sector Maps');
 </script>
 
 <nav class="nav" class:landing={isLanding}>
-	<div class="nav-logo" class:on-map={usesPanelLayout} class:landing-logo={isLanding}>
+	<div class="nav-logo" class:landing-logo={isLanding}>
 		<a href={resolve('/')} target="_blank" rel="noopener noreferrer" class="logo-link">
 			{#if isLanding}
 				<ThriveLogoColorWhite variant="header" />
@@ -40,7 +42,7 @@
 
 		<span class="logo-divider"><img src={headerDivider} alt="" /></span>
 		<span class="resource-hub">
-			<span class="resource-hub-title">The Resource Hub [beta]</span>
+			<span class="resource-hub-title">The Resource Hub{isBeta ? ' [beta]' : ''}</span>
 			<span class="resource-hub-tagline">Better community decisions start with better data.</span>
 		</span>
 	</div>
@@ -102,20 +104,13 @@
 	}
 
 	.nav-logo {
-		/* The Figma header gives the logo + lockup 706/1600 of the bar (~44%). */
-		flex: 0 1 clamp(15.625rem, 44%, 50%);
+		/* The Figma header gives the logo + lockup 706/1600 of the bar. */
+		flex: 0 1 clamp(15.625rem, 44.125%, 50%);
 		min-width: 15.625rem;
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0 1.25rem;
-	}
-
-	/* On map pages the logo column matches the side panel width.
-	   -1px accounts for the nav's own left border, which the panel doesn't have. */
-	.nav-logo.on-map {
-		flex: 0 0 calc(var(--panel-width, 31.75rem) - 1px);
-		width: calc(var(--panel-width, 31.75rem) - 1px);
 	}
 
 	.logo-link {
@@ -141,10 +136,11 @@
 		flex: 1 1 0;
 		display: flex;
 		align-items: stretch;
+		justify-content: flex-end;
 		height: 100%;
 		min-width: 0;
-		padding: 0 0.5rem;
-		gap: 1rem;
+		padding: 0;
+		gap: 0;
 		/* Inherited by every nav link + dropdown item. */
 		line-height: 1.5rem;
 	}
@@ -173,8 +169,8 @@
 	}
 
 	.nav-activity {
-		flex: 0 0 15rem;
-		width: 15rem;
+		flex: 0 0 14rem;
+		width: 14rem;
 	}
 
 	.nav-sector {
@@ -296,11 +292,6 @@
 		color: #000;
 	}
 
-	/* The map logo column is only as wide as the sidebar panel. */
-	.nav-logo.on-map .resource-hub-tagline {
-		display: none;
-	}
-
 	.resource-hub-title {
 		font-size: 1rem;
 		font-weight: 700;
@@ -313,7 +304,7 @@
 		font-weight: 400;
 		line-height: 1.25rem;
 		white-space: nowrap;
-		color: #656364;
+		color: #000;
 	}
 
 	.nav.landing .resource-hub {
@@ -326,7 +317,7 @@
 
 	.nav.landing .nav-items {
 		justify-content: flex-end;
-		gap: 0.5rem;
+		gap: 0;
 		padding: 0;
 	}
 
@@ -346,8 +337,8 @@
 	}
 
 	.nav.landing .nav-activity {
-		flex: 0 0 16rem;
-		width: 16rem;
+		flex: 0 0 14rem;
+		width: 14rem;
 	}
 
 	.nav.landing .nav-sector {
@@ -401,8 +392,7 @@
 			padding: 0.5rem;
 		}
 
-		.nav-logo,
-		.nav-logo.on-map {
+		.nav-logo {
 			flex: 1 1 100%;
 			width: auto;
 			min-width: 0;

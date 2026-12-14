@@ -21,6 +21,7 @@ export const sectors = [
 		id: 'natural-environment',
 		label: 'The Natural Environment',
 		color: '#93a221',
+		sidebarColor: '#a9b54d',
 		hover: '#a9b54d',
 		rowHover: '#a9b54d',
 		button: '#93a221',
@@ -34,6 +35,7 @@ export const sectors = [
 		id: 'built-environment',
 		label: 'The Built Environment',
 		color: '#008fa8',
+		sidebarColor: '#58bed0',
 		hover: '#33a5b9',
 		rowHover: '#33a5b9',
 		button: '#008fa8',
@@ -64,6 +66,7 @@ export const sectorById = Object.fromEntries(sectors.map((sector) => [sector.id,
 export const regionalActivity = {
 	label: 'Regional Activity Map',
 	color: '#ffc425',
+	sidebarColor: '#f6c64d',
 	hover: '#ffd051',
 	button: '#ffdc7c',
 	tint: '#ffe6a1'

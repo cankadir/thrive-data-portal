@@ -3,23 +3,12 @@
 	import ResourceCard from '$lib/components/ResourceCard.svelte';
 	import ThinkingIndicator from '$lib/components/ThinkingIndicator.svelte';
 	import ThriveLogoColorWhite from '$lib/components/ThriveLogoColorWhite.svelte';
+	import Typewriter from '$lib/components/Typewriter.svelte';
 	import { sectorById } from '$lib/sectors';
 	import { isDataResource, sectorIdsFromTags } from '$lib/resourceUtils';
 	import allSectorsIcon from '$lib/assets/icons/sector/all-sectors-people.svg';
 
-	const PROMPTS = [
-		'Where are freight bottlenecks?',
-		"I'm working on health care access.",
-		"I'm looking for demographic data.",
-		'Where is population growing the fastest?',
-		'Does everyone in the region have access to broadband?',
-		'Where are utility costs rising?',
-		'Are senior services meeting needs in my area?',
-		'What areas are most important to conserve for biodiversity?',
-		'Where are at risk species?',
-		'Where are invasive species a problem?',
-		'Where are there gaps in health insurance and access to health care?'
-	];
+	const content = $derived(page.data.content);
 
 	const TOPIC_ORDER = [
 		'responsible-growth',
@@ -38,7 +27,6 @@
 	let error = $state('');
 	let outOfContext = $state(false);
 
-	let typed = $state('');
 	let focused = $state(false);
 
 	let selectedTopics = $state([]);
@@ -59,7 +47,7 @@
 	}).concat({
 		id: '__all',
 		label: 'All Sectors',
-		color: '#ffc425',
+		color: '#ffd051',
 		labelColor: '#f05133',
 		icon: allSectorsIcon
 	});
@@ -132,49 +120,6 @@
 		return id === '__all' ? selectedTopics.length === 0 : selectedTopics.includes(id);
 	}
 
-	$effect(() => {
-		if (query || focused) return;
-
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			typed = PROMPTS[0];
-			return;
-		}
-
-		let promptIndex = 0;
-		let charIndex = 0;
-		let deleting = false;
-		let timer;
-
-		const tick = () => {
-			const full = PROMPTS[promptIndex];
-
-			if (deleting) {
-				charIndex -= 1;
-				typed = full.slice(0, charIndex);
-				if (charIndex === 0) {
-					deleting = false;
-					promptIndex = (promptIndex + 1) % PROMPTS.length;
-					timer = setTimeout(tick, 400);
-				} else {
-					timer = setTimeout(tick, 25);
-				}
-				return;
-			}
-
-			charIndex += 1;
-			typed = full.slice(0, charIndex);
-			if (charIndex === full.length) {
-				deleting = true;
-				timer = setTimeout(tick, 1800);
-			} else {
-				timer = setTimeout(tick, 55);
-			}
-		};
-
-		tick();
-		return () => clearTimeout(timer);
-	});
-
 	async function submit() {
 		const q = query.trim();
 		error = '';
@@ -227,12 +172,12 @@
 	<section class="top">
 		<div class="wrap">
 			<div class="headline-row">
-				<h1>Resource Library</h1>
+				<h1>{content.title}</h1>
 				<button class="clear-filters" type="button" onclick={clearFilters} disabled={!hasFilters}
 					>Clear filters</button
 				>
 			</div>
-			<p class="lead">What are you working on today?</p>
+			<p class="lead">{content.subtitle}</p>
 			<hr />
 
 			<div class="controls">
@@ -252,10 +197,7 @@
 								onfocus={() => (focused = true)}
 								onblur={() => (focused = false)}
 							/>
-							{#if !query && !focused}
-								<span class="typewriter" aria-hidden="true">{typed}<span class="caret"></span></span
-								>
-							{/if}
+							<Typewriter prompts={content.prompts} active={!query && !focused} />
 						</div>
 					</form>
 
@@ -285,6 +227,7 @@
 								<button
 									class="topic-item"
 									class:active={isTopicActive(topic.id)}
+									class:all-sectors={topic.id === '__all'}
 									type="button"
 									aria-pressed={isTopicActive(topic.id)}
 									onclick={() => toggleTopic(topic.id)}
@@ -331,15 +274,11 @@
 		{/if}
 	</section>
 
-	<section class="tagline">
-		<div class="tagline-wrap">
-			<h2>more info about resource library</h2>
-			<p>
-				Provide links back to other parts of resource hub here as well as link to data only page
-				where users can filter, search for, and download data
-			</p>
-		</div>
-	</section>
+	{#if content.moreInfoHtml}
+		<section class="tagline">
+			<div class="tagline-wrap">{@html content.moreInfoHtml}</div>
+		</section>
+	{/if}
 
 	<footer class="footer">
 		<div class="footer-logo"><ThriveLogoColorWhite variant="footer" /></div>
@@ -349,7 +288,7 @@
 <style>
 	.hub {
 		min-height: 100vh;
-		padding-top: 0.9375rem;
+		padding-top: 1.625rem;
 		background: #ecece8;
 		color: #000;
 	}
@@ -362,6 +301,7 @@
 	.tagline-wrap {
 		width: min(71.5rem, calc(100% - 4rem));
 		margin: 0 auto;
+		padding: 0 1.5rem;
 	}
 
 	.headline-row {
@@ -372,11 +312,13 @@
 	}
 
 	.headline-row h1 {
+		position: relative;
+		top: 0.6875rem;
 		margin: 0;
 		font-size: clamp(3rem, 4vw, 4rem);
 		font-weight: 700;
 		line-height: 1.05;
-		color: #625181;
+		color: #000;
 	}
 
 	.clear-filters {
@@ -408,15 +350,15 @@
 	}
 
 	.lead {
-		margin: 1rem 0 0;
+		margin: 1.5625rem 0 0;
 		font-size: clamp(1.75rem, 2.2vw, 2.25rem);
 		font-weight: 700;
 		line-height: 1.1;
-		color: #625181;
+		color: #000;
 	}
 
 	.top hr {
-		margin: 2.375rem 0 0;
+		margin: 1.9375rem 0 0;
 		border: none;
 		border-top: 1px solid #c1c1c1;
 	}
@@ -455,38 +397,6 @@
 
 	.search-box input:focus {
 		box-shadow: 0 0 0 2px #000;
-	}
-
-	.typewriter {
-		position: absolute;
-		top: 50%;
-		left: 1.25rem;
-		transform: translateY(-50%);
-		overflow: hidden;
-		max-width: calc(100% - 2.5rem);
-		font-size: 1.5rem;
-		font-weight: 600;
-		line-height: 1.1;
-		color: #848283;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-		pointer-events: none;
-	}
-
-	.caret {
-		display: inline-block;
-		width: 0.125rem;
-		height: 1em;
-		margin-left: 0.125rem;
-		background: currentColor;
-		vertical-align: -0.12em;
-		animation: blink 1s steps(1) infinite;
-	}
-
-	@keyframes blink {
-		50% {
-			opacity: 0;
-		}
 	}
 
 	.search-return {
@@ -549,6 +459,10 @@
 		cursor: pointer;
 	}
 
+	.type-item {
+		padding: 0.375rem 0;
+	}
+
 	.topic-icon {
 		display: flex;
 		align-items: center;
@@ -565,6 +479,12 @@
 		width: 1.375rem;
 		height: 1.375rem;
 		object-fit: contain;
+		filter: brightness(0);
+	}
+
+	.topic-item.all-sectors .topic-icon img {
+		width: 1.5625rem;
+		height: 1.5625rem;
 	}
 
 	.topic-label,
@@ -612,7 +532,7 @@
 	}
 
 	.cards {
-		margin-top: 5rem;
+		margin-top: 6.0625rem;
 	}
 
 	.grid {
@@ -631,7 +551,9 @@
 	}
 
 	.tagline {
-		padding: 4rem 0 6rem;
+		margin-top: 6.3125rem;
+		padding: 6.5625rem 0 11.0375rem;
+		margin-bottom: 6.3125rem;
 	}
 
 	.tagline-wrap {
@@ -642,18 +564,22 @@
 		text-align: right;
 	}
 
-	.tagline h2 {
+	.tagline :global(h2) {
 		margin: 0;
 		font-size: clamp(2rem, 3vw, 3rem);
 		font-weight: 700;
 		line-height: 1.05;
 	}
 
-	.tagline p {
+	.tagline :global(p) {
 		max-width: 53.625rem;
 		margin: 0;
 		font-size: 1.25rem;
 		line-height: 1.75rem;
+	}
+
+	.tagline :global(a) {
+		color: inherit;
 	}
 
 	.footer {
