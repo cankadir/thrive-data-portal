@@ -1,11 +1,11 @@
 import { sectorById } from '$lib/sectors';
 
 export const maps = {
-	'natural-treasures': {
-		title: 'The Natural Environment',
+	'natural-environment': {
+		title: 'Natural Environment',
 		mapId: 'aba702c5420e4a36ac645f14a00ba8f1'
 	},
-	'community-prosperity': {
+	'community-culture': {
 		title: 'Community Culture',
 		mapId: ''
 	},
@@ -13,8 +13,8 @@ export const maps = {
 		title: 'Responsible Growth',
 		mapId: ''
 	},
-	'transportation-infrastructure': {
-		title: 'The Built Environment',
+	'built-environment': {
+		title: 'Built Environment',
 		mapId: '25c75ac490b94b85b02aa4fd2f341fbb'
 	},
 	'regional-activity': {
@@ -35,32 +35,26 @@ export const regionalActivityMapReady = true;
 
 // Per-sector copy only; colour/icon/button/tint all come from `sectors.js`.
 const sectorCopy = {
-	'natural-treasures': {
-		question:
-			'How do we protect and leverage the natural assets that define our region and support long-term prosperity?',
-		miniTitle: 'The Natural Environment',
+	'natural-environment': {
 		description:
-			"The Cradle of Southern Appalachia is one of North America's most biodiverse yet least protected landscapes. This unique geography is at the heart of the region’s character."
+			'Known as the Cradle of Southern Appalachia, the tri-state region is home to unparalleled natural beauty and biodiversity. Its landscapes sustain residents with wholesome food, renewable forests, clean air, fresh water, and world-renowned outdoor recreation. Without thoughtful planning, growth and development can put these natural treasures, and the cities and towns that depend on them, at risk. When leaders and residents collaborate to protect them, the region strengthens its economic vitality and character and improves the health of its people.'
 	},
-	'community-prosperity': {
+	'community-culture': {
 		description:
 			'Explore arts, culture, urbanization, recreation, social vulnerability, and business opportunity data.'
 	},
 	'responsible-growth': {
+		question:
+			'How can our region grow in ways that create opportunity while protecting the qualities that make our communities unique?',
 		description:
 			'Explore zoning, carbon credit programs, and growth management data across the region.'
 	},
-	'transportation-infrastructure': {
-		question:
-			'Can people, goods, and information move efficiently across our region to support economic competitiveness and quality of life?',
+	'built-environment': {
 		description:
-			'Explore freight volume, traffic change, infrastructure benchmarks, and transportation network data.'
+			"The tri-state region has seen billions of dollars in economic investment over the years. As industries and population grow, so do the demands on the region's built and digital infrastructure. The built systems that move people, products, and data determine how well the region can compete and how well communities can keep pace with a growing economy. Sound data helps address long-term infrastructure challenges, providing a clear understanding of the built environment that makes the region more competitive for infrastructure upgrades."
 	}
 };
 
 export const sectorDefaults = Object.fromEntries(
-	Object.entries(sectorCopy).map(([id, copy]) => [
-		id,
-		{ ...sectorById[id], name: sectorById[id].label, ...copy }
-	])
+	Object.entries(sectorCopy).map(([id, copy]) => [id, { ...sectorById[id], ...copy }])
 );

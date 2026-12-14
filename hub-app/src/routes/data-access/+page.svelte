@@ -1,6 +1,7 @@
 <script>
 	import { page } from '$app/state';
 	import ThriveLogoColorWhite from '$lib/components/ThriveLogoColorWhite.svelte';
+	import Typewriter from '$lib/components/Typewriter.svelte';
 	import accordionOpen from '$lib/assets/landing/icons/accordion-open.svg';
 	import accordionClose from '$lib/assets/landing/icons/accordion-close.svg';
 	import datasetIcon from '$lib/assets/icons/sector/dataset.svg';
@@ -12,7 +13,9 @@
 		sectorIdsFromTags
 	} from '$lib/resourceUtils';
 
+	const content = $derived(page.data.content);
 	let query = $state('');
+	let focused = $state(false);
 
 	const dataTools = $derived(page.data.approvedTools.filter((tool) => isDataResource(tool)));
 
@@ -73,11 +76,19 @@
 <div class="hub">
 	<section class="headline">
 		<div class="wrap">
-			<h1>Data Access</h1>
-			<p class="lead">What are you working on today?</p>
+			<h1>{content.title}</h1>
+			<p class="lead">{content.subtitle}</p>
 
 			<div class="search-box">
-				<input type="search" aria-label="Search datasets" bind:value={query} placeholder="SEARCH" />
+				<input
+					type="search"
+					aria-label="Search datasets"
+					bind:value={query}
+					placeholder={content.prompts.length ? '' : 'SEARCH'}
+					onfocus={() => (focused = true)}
+					onblur={() => (focused = false)}
+				/>
+				<Typewriter prompts={content.prompts} active={!query && !focused} />
 			</div>
 
 			<p class="search-return"><span>Search return:</span> {searchReturn}</p>
@@ -116,15 +127,11 @@
 		</div>
 	</section>
 
-	<section class="tagline">
-		<div class="tagline-wrap">
-			<h2>more info about resource library</h2>
-			<p>
-				Provide links back to other parts of resource hub here as well as link to data only page
-				where users can filter, search for, and download data
-			</p>
-		</div>
-	</section>
+	{#if content.moreInfoHtml}
+		<section class="tagline">
+			<div class="tagline-wrap">{@html content.moreInfoHtml}</div>
+		</section>
+	{/if}
 
 	<footer class="footer">
 		<div class="footer-logo"><ThriveLogoColorWhite variant="footer" /></div>
@@ -134,7 +141,7 @@
 <style>
 	.hub {
 		min-height: 100vh;
-		padding-top: 7.625rem;
+		padding-top: 13rem;
 		background: #ecece8;
 		color: #000;
 	}
@@ -147,24 +154,26 @@
 	.tagline-wrap {
 		width: min(71.5rem, calc(100% - 4rem));
 		margin: 0 auto;
+		padding: 0 1.5rem;
 	}
 
 	.headline h1 {
 		margin: 0;
-		font-size: clamp(3.5rem, 6vw, 5rem);
+		font-size: clamp(3rem, 4vw, 4rem);
 		font-weight: 700;
 		line-height: 1.05;
 	}
 
 	.lead {
-		margin: 1.5rem 0 0;
-		font-size: clamp(1.75rem, 2.5vw, 2.25rem);
+		margin: 1.75rem 0 0;
+		font-size: 1.25rem;
 		font-weight: 700;
-		line-height: 1.1;
+		line-height: 1.75rem;
 	}
 
 	.search-box {
-		margin-top: 1.625rem;
+		position: relative;
+		margin-top: 1.1875rem;
 	}
 
 	.search-box input {
@@ -192,7 +201,7 @@
 	}
 
 	.search-return {
-		margin: 1.625rem 0 0;
+		margin: 1.125rem 0 0;
 		font-size: 1.25rem;
 		line-height: 1.75rem;
 	}
@@ -236,6 +245,7 @@
 		height: 2rem;
 		flex-shrink: 0;
 		object-fit: contain;
+		filter: brightness(0);
 	}
 
 	.dataset-title {
@@ -283,7 +293,8 @@
 	}
 
 	.tagline {
-		padding: 6rem 0;
+		padding: 6.5625rem 0 11.0375rem;
+		margin-bottom: 2rem;
 	}
 
 	.tagline-wrap {
@@ -294,18 +305,22 @@
 		text-align: right;
 	}
 
-	.tagline h2 {
+	.tagline :global(h2) {
 		margin: 0;
 		font-size: clamp(2rem, 3vw, 3rem);
 		font-weight: 700;
 		line-height: 1.05;
 	}
 
-	.tagline p {
+	.tagline :global(p) {
 		max-width: 53.625rem;
 		margin: 0;
 		font-size: 1.25rem;
 		line-height: 1.75rem;
+	}
+
+	.tagline :global(a) {
+		color: inherit;
 	}
 
 	.footer {

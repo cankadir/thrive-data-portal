@@ -16,17 +16,44 @@ export function isDataResource(tool) {
 	return type === 'data' || type === 'dataset' || type === 'datasets';
 }
 
+/** `"Built Environment"`, `"built_environment"`, `" BUILT  ENVIRONMENT "` → `built_environment`. */
+export function normalizeSectorToken(value) {
+	return cleanResourceValue(value)
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '_')
+		.replace(/^_+|_+$/g, '');
+}
+
+/**
+ * Normalized sector token → sector id. Canonical keys first, then the pre-rename
+ * spellings that still sit in older Esri rows. See `opencode-docs/sector-rename.md`.
+ */
+const TAG_SECTOR_IDS = {
+	all: '__all',
+	allsector: '__all',
+	all_sectors: '__all',
+	responsible_growth: 'responsible-growth',
+	natural_environment: 'natural-environment',
+	natural_treasures: 'natural-environment',
+	built_environment: 'built-environment',
+	transportation_infrastructure: 'built-environment',
+	transportation_and_infrastructu: 'built-environment',
+	community_culture: 'community-culture',
+	community_prosperity: 'community-culture'
+};
+
+/** Survey123 `sector_tags` token → sector id, tolerant of spacing/case/underscores. */
+export function sectorIdFromTag(tag) {
+	return TAG_SECTOR_IDS[normalizeSectorToken(tag)] ?? null;
+}
+
 /** Client-side topic matching for the Resource Library filters. */
 export function sectorIdsFromTags(tags) {
-	const value = cleanResourceValue(tags).toLowerCase();
-	const ids = new Set();
-	if (value.includes('all')) ids.add('__all');
-	if (value.includes('natural')) ids.add('natural-treasures');
-	if (value.includes('community')) ids.add('community-prosperity');
-	if (value.includes('responsible') || value.includes('growth')) ids.add('responsible-growth');
-	if (value.includes('built') || value.includes('transport'))
-		ids.add('transportation-infrastructure');
-	return [...ids];
+	const ids = cleanResourceValue(tags)
+		.split(',')
+		.map((tag) => sectorIdFromTag(tag))
+		.filter(Boolean);
+	return [...new Set(ids)];
 }
 
 export function fmtResourceMonth(ms) {

@@ -1,8 +1,9 @@
 <script>
-	import arrowIcon from '$lib/assets/icons/arrow-right.svg';
+	import goArrowIcon from '$lib/assets/icons/go-to-resource.svg';
 	import datasetIcon from '$lib/assets/icons/sector/dataset.svg';
 	import allSectorsIcon from '$lib/assets/icons/sector/all-sectors-people.svg';
 	import { sectorById } from '$lib/sectors';
+	import { sectorIdsFromTags } from '$lib/resourceUtils';
 
 	let { tool } = $props();
 
@@ -18,16 +19,6 @@
 		return s;
 	}
 
-	function sectorId(token) {
-		const t = token.toLowerCase().replace(/[^a-z]+/g, '');
-		if (t.includes('allsector')) return '__all';
-		if (t.includes('natural')) return 'natural-treasures';
-		if (t.includes('community')) return 'community-prosperity';
-		if (t.includes('responsible') || t.includes('growth')) return 'responsible-growth';
-		if (t.includes('built') || t.includes('transport')) return 'transportation-infrastructure';
-		return null;
-	}
-
 	function fmtDate(ms) {
 		if (!ms) return '';
 		return new Date(ms).toLocaleDateString(undefined, {
@@ -39,17 +30,7 @@
 	const d = $derived.by(() => {
 		const a = tool.attributes;
 
-		const tags = clean(a.sector_tags);
-		const ids = tags
-			? [
-					...new Set(
-						tags
-							.split(',')
-							.map((t) => sectorId(t))
-							.filter(Boolean)
-					)
-				]
-			: [];
+		const ids = sectorIdsFromTags(a.sector_tags);
 		const sectors = ids
 			.filter((id) => id !== '__all')
 			.map((id) => sectorById[id])
@@ -110,7 +91,7 @@
 
 	{#if d.url}
 		<span class="go-btn" aria-hidden="true">
-			<img class="go-arrow" src={arrowIcon} alt="" />
+			<img class="go-arrow" src={goArrowIcon} alt="" />
 		</span>
 	{/if}
 </a>
@@ -151,6 +132,7 @@
 		height: 1.875rem;
 		flex-shrink: 0;
 		object-fit: contain;
+		filter: brightness(0);
 	}
 
 	.card-type {
@@ -164,7 +146,7 @@
 	.card-title {
 		display: -webkit-box;
 		overflow: hidden;
-		margin: 0 0 0.5rem;
+		margin: 0;
 		font-size: 1.5rem;
 		font-weight: 700;
 		line-height: 1.375rem;
@@ -189,16 +171,16 @@
 	}
 
 	.meta-label {
-		font-weight: 700;
+		font-weight: 600;
 	}
 
 	.go-btn {
 		position: absolute;
 		right: 0.875rem;
 		bottom: 1rem;
-		width: 2rem;
-		height: 2rem;
-		background: #fff;
+		width: 3.125rem;
+		height: 1.9375rem;
+		background: rgba(255, 255, 255, 0.3);
 		border: 1px solid #000;
 		border-radius: 0.5rem;
 	}
@@ -207,7 +189,7 @@
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		width: 1.25rem;
+		width: 2.171875rem;
 		height: 1.25rem;
 		transform: translate(-50%, -50%) rotate(0deg);
 		transition: transform var(--anim-duration) var(--anim-ease);

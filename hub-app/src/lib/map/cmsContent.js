@@ -73,12 +73,30 @@ export function cmsDescription(row) {
 	return row?.new_description?.trim() || null;
 }
 
+/**
+ * Portal-owned links are authored as absolute URLs (a pasted deployment host).
+ * Strip the origin from `/resources/<id>` so the related-resource banner keeps
+ * working on any domain, preview build or production URL.
+ * @param {string | null | undefined} url
+ */
+function portalPath(url) {
+	if (!url || !/^https?:\/\//i.test(url)) return url;
+	try {
+		const parsed = new URL(url);
+		return /^\/resources\/[^/]+\/?$/.test(parsed.pathname)
+			? parsed.pathname + parsed.search + parsed.hash
+			: url;
+	} catch {
+		return url;
+	}
+}
+
 /** @param {object | null | undefined} row */
 export function cmsLinks(row) {
 	const sourceText = row?.source?.trim() || null;
-	const sourceUrl = row?.data_source_link?.trim() || null;
+	const sourceUrl = portalPath(row?.data_source_link?.trim() || null);
 	const interName = row?.inter_hub_link_name?.trim() || null;
-	const interUrl = row?.inter_hub_link_url?.trim() || null;
+	const interUrl = portalPath(row?.inter_hub_link_url?.trim() || null);
 
 	return {
 		source: sourceText || sourceUrl ? { text: sourceText ?? sourceUrl, url: sourceUrl } : null,

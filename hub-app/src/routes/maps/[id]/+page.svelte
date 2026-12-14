@@ -9,20 +9,24 @@
 
 	const map = $derived(maps[page.params.id]);
 	const sector = $derived(sectorDefaults[page.params.id] ?? null);
+	const cms = $derived(page.data.mapContent?.[page.params.id] ?? null);
+	const title = $derived(cms ? cms.title || map?.title : map?.title);
+	const displayTitle = $derived(title?.replace(/^The\s+/i, '') ?? '');
+	const description = $derived(cms ? cms.answerHtml : (sector?.description ?? ''));
 </script>
 
 {#if map && map.mapId && sector}
 	<MapPageLayout>
 		<SectorSidebar
 			mapTitle={map.cmsTitle ?? map.title}
-			sectorName={sector.name}
-			sectorColor={sector.color}
+			sectorId={page.params.id}
+			sectorName={displayTitle}
+			sectorColor={sector.sidebarColor ?? sector.color}
 			sectorIcon={sector.icon}
 			sectorButton={sector.button}
 			sectorTint={sector.tint}
-			question={sector.question}
 			miniTitle={sector.miniTitle}
-			description={sector.description}
+			{description}
 		/>
 		<div class="map-container">
 			<ArcGISMap
@@ -33,7 +37,7 @@
 		</div>
 	</MapPageLayout>
 {:else if map}
-	<ComingSoon title={map.title} />
+	<ComingSoon title={displayTitle} />
 {:else}
 	<p>Map not found.</p>
 {/if}

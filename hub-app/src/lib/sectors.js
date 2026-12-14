@@ -1,7 +1,7 @@
 import responsibleGrowthIcon from '$lib/assets/icons/sector/responsible-growth.svg';
-import naturalTreasuresIcon from '$lib/assets/icons/sector/natural-treasures.svg';
-import transportationIcon from '$lib/assets/icons/sector/transportation-infrastructure.svg';
-import communityProsperityIcon from '$lib/assets/icons/sector/community-prosperity.svg';
+import naturalEnvironmentIcon from '$lib/assets/icons/sector/natural-environment.svg';
+import builtEnvironmentIcon from '$lib/assets/icons/sector/built-environment.svg';
+import communityCultureIcon from '$lib/assets/icons/sector/community-culture.svg';
 
 export const sectors = [
 	{
@@ -18,9 +18,10 @@ export const sectors = [
 		icon: responsibleGrowthIcon
 	},
 	{
-		id: 'natural-treasures',
+		id: 'natural-environment',
 		label: 'The Natural Environment',
 		color: '#93a221',
+		sidebarColor: '#a9b54d',
 		hover: '#a9b54d',
 		rowHover: '#a9b54d',
 		button: '#93a221',
@@ -28,12 +29,13 @@ export const sectors = [
 		cardColor: '#a9b54d',
 		cardHover: '#93a221',
 		tint: '#d0d88d',
-		icon: naturalTreasuresIcon
+		icon: naturalEnvironmentIcon
 	},
 	{
-		id: 'transportation-infrastructure',
+		id: 'built-environment',
 		label: 'The Built Environment',
 		color: '#008fa8',
+		sidebarColor: '#58bed0',
 		hover: '#33a5b9',
 		rowHover: '#33a5b9',
 		button: '#008fa8',
@@ -41,10 +43,10 @@ export const sectors = [
 		cardColor: '#33a5b9',
 		cardHover: '#008fa8',
 		tint: '#99d2dc',
-		icon: transportationIcon
+		icon: builtEnvironmentIcon
 	},
 	{
-		id: 'community-prosperity',
+		id: 'community-culture',
 		label: 'Community Culture',
 		color: '#625181',
 		hover: '#81749a',
@@ -54,7 +56,7 @@ export const sectors = [
 		cardColor: '#998db1',
 		cardHover: '#81749a',
 		tint: '#c0b9cd',
-		icon: communityProsperityIcon
+		icon: communityCultureIcon
 	}
 ];
 
@@ -64,6 +66,7 @@ export const sectorById = Object.fromEntries(sectors.map((sector) => [sector.id,
 export const regionalActivity = {
 	label: 'Regional Activity Map',
 	color: '#ffc425',
+	sidebarColor: '#f6c64d',
 	hover: '#ffd051',
 	button: '#ffdc7c',
 	tint: '#ffe6a1'
