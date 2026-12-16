@@ -1,0 +1,6 @@
+items: 214
+types: [('Feature Service', 85), ('GeoJson', 47), ('Group Layer', 28), ('Web Map', 26), ('Image Service', 10), ('Form', 5), ('Vector Tile Service', 5), ('Web Experience', 3), ('Feature Collection', 1), ('CSV Collection', 1), ('Web Experience Template', 1), ('Microsoft Excel', 1), ('Shapefile', 1)]
+node categories: Counter({'hosted': 127, 'container': 63, 'remote': 24})
+edges: 402 Counter({'ref': 162, 'ref+rel': 149, 'rel': 91})
+wrote /home/cank/projects/thrive-data-portal/cleanup/graph.json
+wrote /home/cank/projects/thrive-data-portal/cleanup/content_network.html (138 KB)
